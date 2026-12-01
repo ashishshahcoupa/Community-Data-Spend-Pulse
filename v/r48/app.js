@@ -1901,41 +1901,26 @@ function communityMark(s) {
 /** The data-source mark: where a combined opportunity's spend was read
     from, AIC or Coupa + AIC (the Data Source column on Opportunities). Same
     slot and plate as the community mark, its own colour and glyph; a signal
-    read only from Coupa carries none. */
-/* The designs being compared for it (PM review, R48), switched from the
-   bottom left of the landing page (see syncDsSwitch). Each says how it draws
-   Coupa + AIC (`both`) and AIC alone (`aic`): a Material glyph on the plate,
-   text, or the Coupa mark beside "AIC". */
-const DATA_SOURCE_VARIANTS = [
-  { key: 'join', label: 'Join', both: 'join', aic: 'database' },
-  { key: 'layers', label: 'Layers', both: 'stacks', aic: 'database' },
-  { key: 'linked', label: 'Linked data', both: 'dataset_linked', aic: 'dataset' },
-  { key: 'cloud', label: 'Cloud sync', both: 'cloud_sync', aic: 'cloud' },
-  { key: 'text', label: 'Text badge', text: { both: 'C + AIC', aic: 'AIC' } },
-  { key: 'mark', label: 'Coupa + AIC mark', coupa: true },
-];
-const DATA_SOURCE_LABEL = { both: 'Coupa + AIC', aic: 'AIC' };
-let dsVariant = 'join';
-const dsCurrent = () => DATA_SOURCE_VARIANTS.find((v) => v.key === dsVariant) || DATA_SOURCE_VARIANTS[0];
+    read only from Coupa carries none, as every other signal does. The glyph
+    is the "Linked data" pair the PM review (R48) settled on. */
+const DATA_SOURCE_ICON = { both: 'dataset_linked', aic: 'dataset' };
+const DATA_SOURCE_LABEL = { coupa: 'Coupa', aic: 'AIC', both: 'Coupa + AIC' };
+/* The signal the data-source state switch drives (see syncDsSwitch). */
+const DS_SIGNAL = 'off-contract-it-hardware-na';
 
-/** The mark itself, in one variant (the switch draws each one in its button). */
-function dataSourceGlyph(src, v) {
-  if (v.text) return `<span class="ds-mark ds-mark--text">${esc(v.text[src])}</span>`;
-  if (v.coupa) {
-    return `<span class="ds-mark ds-mark--coupa">${src === 'both'
-      ? '<img src="assets/category-strategy/coupa-flower.png" alt="" width="14" height="14">' : ''}<b>AIC</b></span>`;
-  }
-  return `<span class="ds-mark">${mi(v[src], 'mi--sm')}</span>`;
+/** The mark itself; empty for Coupa alone. */
+function dataSourceGlyph(src) {
+  return DATA_SOURCE_ICON[src] ? `<span class="ds-mark">${mi(DATA_SOURCE_ICON[src], 'mi--sm')}</span>` : '';
 }
 
-/** The data-source mark on a card or drawer, in the chosen variant; the
-    drawer adds the source in words (`withText`). */
+/** The data-source mark on a card or drawer; the drawer adds the source in
+    words (`withText`). Coupa alone draws nothing. */
 function dataSourceMark(s, withText) {
   const src = s && s.dataSource;
-  if (!DATA_SOURCE_LABEL[src]) return '';
+  if (!DATA_SOURCE_ICON[src]) return '';
   const label = `Data source: ${DATA_SOURCE_LABEL[src]}`;
   return `<span class="data-source-mark" data-tipkey="data-source-${src}" aria-label="${esc(label)}">${
-    dataSourceGlyph(src, dsCurrent())}</span>${withText ? `<span class="ds-text">${esc(label)}</span>` : ''}`;
+    dataSourceGlyph(src)}</span>${withText ? `<span class="ds-text">${esc(label)}</span>` : ''}`;
 }
 
 /* --- signal card (Signal-Card-46, node 37:25109) -------------------------
@@ -5355,6 +5340,14 @@ const OPP_OTHERS = [
    off-contract spend is in Coupa; three of the nine suppliers are only in the
    spend loaded from outside it, and one is in both. */
 const OPP_OFF_SRC = ['ent', 'aic', 'ent', 'ent', 'aic', 'ent', 'both', 'ent', 'aic'];
+/* A line's source follows the signal's (the data-source state switch): the
+   mix above for Coupa + AIC, every line from the one source otherwise. */
+function offSrc(i) {
+  const ds = (signalById(DS_SIGNAL) || {}).dataSource;
+  if (ds === 'aic') return 'aic';
+  if (ds === 'coupa') return 'ent';
+  return OPP_OFF_SRC[i] || 'ent';
+}
 
 /* Commodities that sit under another, for Match Conditions' `include
    children`: Laptops & Notebooks is a child of IT Hardware. */
@@ -5379,7 +5372,7 @@ function oppRows() {
   const oc = (signalById('off-contract-it-hardware-na') || {}).offContract;
   const off = oc ? oc.lines.map(([supplier, v], i) => ({
     ...base, type: 'Off Contract', region: oc.region, commodity: oc.commodity,
-    from: oc.from, to: oc.to, value: v, supplier, source: OPP_OFF_SRC[i] || 'ent',
+    from: oc.from, to: oc.to, value: v, supplier, source: offSrc(i),
   })) : [];
   const others = OPP_OTHERS.map((o) => ({ ...base, ...o }));
   /* Newest first, then largest — the order a workbench a few agents write to
@@ -6291,32 +6284,70 @@ OVERLAYS['opp-consolidate'] = () => {
   }
   const on = c.items.filter((x) => x.include).length;
   const file = `consolidated-line-items-${row.commodity.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
-  const stat = (label, value) => `<div class="opp-sum__stat"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
   return {
     kind: 'modal', width: 880,
     head: `<h3>Review Consolidated Line Items</h3><span class="spacer"></span>
       <button class="ov-close" data-act="close" aria-label="Close">${mi('close')}</button>`,
     body: `<div class="alert alert--flush">${mi('info', 'mi--sm')}
         <div class="alert__body"><div class="alert__text">Navi consolidated <b>${c.origLines} line items</b>
-        from ${c.docs} documents into <b>${c.suggested ? c.suggested.length : on}</b> for this ${esc(row.type)}
-        opportunity (${esc(row.commodity)}, $${esc(row.amount)}). Proceed with them, or download them as a
-        CSV to review and edit, then upload it back.</div></div></div>
-      <div class="opp-sum">${stat(c.uploaded ? 'Uploaded lines' : 'Consolidated lines', on)}
-        ${stat('Original lines', c.origLines)}${stat('Documents', c.docs)}${stat('Opportunity amount', `$${row.amount}`)}</div>
-      ${c.uploaded ? `<div class="opp-upl">${mi('description', 'mi--sm')}<span><b>${esc(c.uploaded.name)}</b>
-        ${on} line items · uploaded</span><span class="spacer"></span>
-        <button class="ov-close" data-act="opp-consol-unupload" aria-label="Remove the uploaded file"
-          title="Use Navi's suggested lines again">${mi('close', 'mi--sm')}</button></div>` : ''}
+        from ${c.docs} documents into <b>${(c.suggested || c.items).length}</b> for this ${esc(row.type)}
+        opportunity (${esc(row.commodity)}, $${esc(row.amount)}). Review them in the steps below, or skip
+        the review and proceed with the suggested lines.</div></div></div>
+      ${oppConsolStepper(c, file, on)}
+      ${c.viewLines ? oppConsolTable(c) : ''}
       <input type="file" accept=".csv,text/csv" class="sr-only" id="opp-consol-file" data-change="opp-consol-file"
         tabindex="-1" aria-hidden="true">`,
+    /* Proceed with Suggested Lines is always there, the way to skip the
+       review; once a file is uploaded it steps back and Proceed with
+       Uploaded Lines joins it as the primary action. */
     foot: `${btn('Close', { kind: 'outline-secondary', act: 'close' })}<span class="spacer"></span>
-      <a class="btn btn--outline" href="data:text/csv;charset=utf-8,${encodeURIComponent(oppConsolCsv(c))}"
-        download="${esc(file)}" data-act="opp-consol-download">${mi('download', 'mi--sm')}Download lines to CSV</a>
-      ${btn('Upload lines from CSV', { kind: 'outline', icon: 'upload', act: 'opp-consol-upload' })}
-      ${btn(c.uploaded ? 'Proceed with uploaded lines' : 'Proceed with suggested lines',
-    { kind: 'primary', icon: 'auto_awesome', act: 'opp-consol-send' })}`,
+      ${btn('Proceed with Suggested Lines', { kind: c.uploaded ? 'outline' : 'primary', icon: 'auto_awesome',
+    act: 'opp-consol-send', arg: 'suggested' })}
+      ${c.uploaded ? btn('Proceed with Uploaded Lines', { kind: 'primary', icon: 'auto_awesome',
+    act: 'opp-consol-send', arg: 'uploaded' }) : ''}`,
   };
 };
+
+/** The review, as the Clarity Kit's ordered horizontal stepper
+    (cui-stepper, 20707:160809): Download, Review and Edit, Upload, Proceed.
+    Download and Upload carry their buttons; steps before the active one are
+    done. Skipping the review is the footer's Proceed with Suggested Lines. */
+function oppConsolStepper(c, file, on) {
+  const got = !!(c.downloaded || c.viewLines || c.uploaded);
+  const active = c.uploaded ? 3 : got ? 1 : 0;
+  const line = '<li class="opp-stepper__line" aria-hidden="true"></li>';
+  const step = (i, title, desc, act = '') => {
+    const st = i < active ? 'complete' : i === active ? 'active' : 'default';
+    const marker = st === 'complete' ? `<span class="opp-step__marker opp-step__marker--done">${mi('check')}</span>`
+      : `<span class="opp-step__marker opp-step__marker--number">${i + 1}</span>`;
+    return `<li class="opp-step opp-step--${st}"${st === 'active' ? ' aria-current="step"' : ''}>${marker}
+      <span class="opp-step__text"><span class="opp-step__title">${title}</span>
+        <span class="opp-step__description">${desc}</span>${act ? `<span class="opp-step__act">${act}</span>` : ''}</span></li>`;
+  };
+  const upl = c.uploaded
+    ? `${esc(c.uploaded.name)} · ${on} lines <button class="link" data-act="opp-consol-unupload"
+        title="Use Navi's suggested lines again">Remove</button>`
+    : 'The edited file';
+  return `<ol class="opp-stepper" aria-label="Review the lines">
+    ${step(0, 'Download Lines', `<button class="link" data-act="opp-consol-view">${c.viewLines ? 'Hide' : 'View'}
+      suggested lines</button>`, btn('Download CSV', { kind: 'outline', sm: true, icon: 'download',
+    act: 'opp-consol-download', arg: file }))}${line}
+    ${step(1, 'Review and Edit', 'Change, add or remove lines in the CSV')}${line}
+    ${step(2, 'Upload Lines', upl, btn(c.uploaded ? 'Replace CSV' : 'Upload CSV', { kind: 'outline', sm: true,
+    icon: 'upload', act: 'opp-consol-upload' }))}${line}
+    ${step(3, 'Proceed', c.uploaded ? 'With the uploaded lines' : 'Navi drafts the sourcing event')}
+  </ol>`;
+}
+
+/** The suggested lines, read-only, for step 1's View link. */
+function oppConsolTable(c) {
+  const rows = (c.suggested || c.items).filter((x) => x.include);
+  return `<div class="opp-lines"><table>
+    <thead><tr><th>Line</th><th>Line-item Description</th><th>UoM</th><th class="num">Quantity</th><th class="num">Price</th></tr></thead>
+    <tbody>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.desc)}</td><td>${esc(x.uom)}</td>
+      <td class="num">${esc(x.qty)}</td><td class="num">$${Number(x.price).toFixed(2)}</td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
 
 /** The CSV the reader uploads, read back into lines: the same columns the
     download writes, quoted values allowed. Null when it has no description
@@ -6591,9 +6622,13 @@ function sdHeadBlock(s, st, title) {
     </div>
     <!-- The provider badge leads this row exactly as it leads the card footer.
          The drawer has the width the card does not, so nothing here has to give
-         way for it — see sourceMark. communityMark is its counterpart. -->
-    <div class="sd-meta">${sourceMark(s)}${communityMark(s)}${dataSourceMark(s, true)}${statusChip(st.status)}
-      <span class="ago">${esc(s.ago)}</span></div>
+         way for it — see sourceMark. communityMark is its counterpart. A
+         combined signal gives its data source the row, with the status chip
+         and time on the row below. -->
+    ${dataSourceMark(s, true) ? `<div class="sd-meta">${sourceMark(s)}${communityMark(s)}${dataSourceMark(s, true)}</div>
+    <div class="sd-meta">${statusChip(st.status)}<span class="ago">${esc(s.ago)}</span></div>`
+    : `<div class="sd-meta">${sourceMark(s)}${communityMark(s)}${statusChip(st.status)}
+      <span class="ago">${esc(s.ago)}</span></div>`}
   </div>`;
 }
 
@@ -6940,8 +6975,8 @@ OVERLAYS['sd-new'] = () => genericSignalDrawer('asn-delayed');
 
 /* --- Completing or dismissing a signal with related ones ------------------
    A signal that lists Related Signals asks first whether Mark As Completed
-   or Dismiss Signal should take its related signals with it: Yes (all of
-   them) or No (just this one). The question lists the ones still open. */
+   or Dismiss Signal should take its related signals with it: all of them
+   (the primary action) or this signal only. It counts the ones still open. */
 let relatedAsk = null;        // { act: 'complete' | 'dismiss', id, ids }
 let relatedAskBypass = false; // the answer is being carried out
 
@@ -6958,25 +6993,30 @@ function askAboutRelated(act, s) {
   return true;
 }
 
+/* Related Signals: one title for both actions, the details in an info
+   banner, and the related signals taken along as the primary action — they
+   share the one commodity, so a reason to close one usually closes them all
+   (Dismiss keeps its Undo). This Signal Only is the secondary way out. */
 OVERLAYS['sd-apply-related'] = () => {
   const q = relatedAsk || { act: 'complete', ids: [] };
   const s = signalById(q.id) || {};
-  const doing = q.act === 'dismiss' ? 'dismiss' : 'complete';
+  const dismiss = q.act === 'dismiss';
   const n = q.ids.length;
+  const group = s.related && s.related.label ? ` for ${esc(s.related.label)}` : '';
+  const verb = dismiss ? 'Dismiss' : 'Complete';
   return {
     kind: 'modal', width: 560,
-    head: `<h3>${q.act === 'dismiss' ? 'Dismiss' : 'Complete'} related signals too?</h3><span class="spacer"></span>
+    head: `<h3>Related Signals</h3><span class="spacer"></span>
       <button class="ov-close" data-act="close" aria-label="Close">${mi('close')}</button>`,
-    body: `<p class="rel-ask__lead">'${esc(s.title || '')}' has ${n} related ${n === 1 ? 'signal' : 'signals'}${
-      s.related && s.related.label ? ` for ${esc(s.related.label)}` : ''}. Do you want to ${q.act === 'dismiss'
-      ? 'dismiss' : 'mark'} ${n === 1 ? 'it' : 'them'}${q.act === 'dismiss' ? '' : ' as completed'} as well?</p>
-      <div class="rel-ask__list">${q.ids.map((id) => {
-    const r = signalById(id);
-    return `<div class="rel-ask__item"><span><b>${esc(r.title)}</b><span>${esc(r.cardBody || r.body)}</span></span></div>`;
-  }).join('')}</div>`,
+    body: `<div class="rel-ask__banner" role="note">${mi('info', 'mi--sm')}<span>This signal has
+      ${n} related ${n === 1 ? 'signal' : 'signals'}${group}. ${dismiss
+      ? `Dismissing all ${n + 1} moves them to Dismissed together, with one Undo.`
+      : `Completing all ${n + 1} marks them as completed together.`}</span></div>
+      <p class="rel-ask__lead">Do you want to ${dismiss ? 'dismiss' : 'complete'} the related
+        ${n === 1 ? 'signal' : 'signals'} as well?</p>`,
     foot: `${btn('Cancel', { kind: 'outline-secondary', act: 'close' })}<span class="spacer"></span>
-      ${btn('No, just this signal', { kind: 'outline', act: 'rel-ask-go', arg: 'one' })}
-      ${btn(`Yes, ${doing} all ${n + 1}`, { kind: 'primary', act: 'rel-ask-go', arg: 'all' })}`,
+      ${btn(`${verb} This Signal Only`, { kind: 'outline', act: 'rel-ask-go', arg: 'one' })}
+      ${btn(`${verb} All ${n + 1} Signals`, { kind: 'primary', act: 'rel-ask-go', arg: 'all' })}`,
   };
 };
 
@@ -7007,8 +7047,9 @@ OVERLAYS['sd-ccs-strategies'] = () => {
   };
 };
 
-/* The data-source icon switch: a prototype control at the bottom left of
-   the landing page, to compare the mark's designs on the real card. It steps
+/* The data-source state switch: a prototype control at the bottom left of
+   the landing page, to show the PM what each source does to the Combined
+   Opportunities signal's card, drawer and Opportunities lines. It steps
    aside while the CCS version switch has the corner. */
 function syncDsSwitch() {
   const top = overlayStack[overlayStack.length - 1];
@@ -7020,12 +7061,13 @@ function syncDsSwitch() {
     el = document.createElement('div');
     el.id = 'ds-switch';
     el.setAttribute('role', 'group');
-    el.setAttribute('aria-label', 'Data source icon');
+    el.setAttribute('aria-label', 'Data source');
     document.body.appendChild(el);
   }
-  el.innerHTML = `<span>Data source icon</span>${DATA_SOURCE_VARIANTS.map((v) => `<button class="${v.key === dsVariant ? 'is-on' : ''}"
-    data-act="ds-variant" data-arg="${v.key}" aria-pressed="${v.key === dsVariant}" title="${esc(v.label)}">${
-    dataSourceGlyph('both', v)}<span>${esc(v.label)}</span></button>`).join('')}`;
+  const cur = (signalById(DS_SIGNAL) || {}).dataSource;
+  el.innerHTML = `<span>Data source</span>${Object.keys(DATA_SOURCE_LABEL).map((k) => `<button class="${k === cur ? 'is-on' : ''}"
+    data-act="ds-state" data-arg="${k}" aria-pressed="${k === cur}">${
+    dataSourceGlyph(k) || '<span class="ds-mark ds-mark--none" aria-hidden="true"></span>'}<span>${esc(DATA_SOURCE_LABEL[k])}</span></button>`).join('')}`;
 }
 
 /* The version switch: a prototype control at the bottom left, there only
@@ -9449,8 +9491,15 @@ const ACTIONS = {
     toast('Action Taken', `${a.cta || s.cta} started for '${s.title}'.`, { undo: false });
   },
 
-  /** The data-source icon switch: the cards and any open drawer redraw. */
-  'ds-variant': (k) => { dsVariant = k; renderScreen(); refreshTopOverlay(); },
+  /** The data-source state switch: the signal takes the source, and its
+      card and any open drawer redraw. */
+  'ds-state': (k) => {
+    const s = signalById(DS_SIGNAL);
+    if (!s || !DATA_SOURCE_LABEL[k]) return;
+    s.dataSource = k;
+    renderScreen();
+    refreshTopOverlay();
+  },
 
   /* --- Mark as Completed / Dismiss with related signals ---------------- */
 
@@ -9963,9 +10012,26 @@ const ACTIONS = {
     if (!oppConsol || oppConsol.rowId !== id) oppConsol = { rowId: id, items: oppConsolidate(r) };
     openOverlay('opp-consolidate');
   },
-  /** Download lines to CSV: the link itself downloads the file; this says what next. */
-  'opp-consol-download': () => {
-    toast('CSV Downloaded', 'Edit the lines in the file, then use Upload lines from CSV.', { undo: false });
+  /** Download Lines to CSV: the file, and step 1 of the process ticked.
+      Started from a detached link, since the click handler stops an anchor
+      carrying data-act from following its own href. */
+  'opp-consol-download': (file) => {
+    if (!oppConsol) return;
+    const a = document.createElement('a');
+    a.href = `data:text/csv;charset=utf-8,${encodeURIComponent(oppConsolCsv(oppConsol))}`;
+    a.download = file || 'consolidated-line-items.csv';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    oppConsol.downloaded = true;
+    refreshTopOverlay();
+    toast('CSV Downloaded', 'Edit the lines in the file, then use Upload Lines from CSV.', { undo: false });
+  },
+  /** View the suggested lines: shown in the modal, read-only. */
+  'opp-consol-view': () => {
+    if (!oppConsol) return;
+    oppConsol.viewLines = !oppConsol.viewLines;
+    refreshTopOverlay();
   },
   /** Upload lines from CSV: the file picker. */
   'opp-consol-upload': () => { const el = document.getElementById('opp-consol-file'); if (el) el.click(); },
@@ -9997,8 +10063,14 @@ const ACTIONS = {
   },
   /** Proceed with suggested (or uploaded) lines: they go to Navi as a CSV
       with the ask. */
-  'opp-consol-send': () => {
+  'opp-consol-send': (which) => {
     if (!oppConsol) return;
+    /* Proceed with Suggested Lines after an upload sends Navi's lines, not the file's. */
+    if (which === 'suggested' && oppConsol.suggested) {
+      oppConsol.items = oppConsol.suggested;
+      oppConsol.suggested = null;
+      oppConsol.uploaded = null;
+    }
     oppReadConsol();
     const rows = oppRows();
     const r = oppAnyRow(oppConsol.rowId);
