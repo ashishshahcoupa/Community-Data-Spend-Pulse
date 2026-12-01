@@ -4272,41 +4272,55 @@ body:has(#mail-switch) .version-badge{display:none}
 /* Data-source mark (combined opportunities): the community mark's slot and
    plate, in the light-blue pair, with Coupa + AIC or AIC as its tooltip. */
 .data-source-mark{flex:none;display:inline-flex;cursor:default}
-/* The variants: a glyph on the plate, text, or the Coupa mark with AIC. */
 .ds-mark{min-width:28px;height:28px;padding:0 4px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:3px;
   background:var(--lightblue-subtle,#daf6ff);border-radius:var(--r-2xs);color:#007ac5}
 .ds-mark .mi{font-size:20px}
-.ds-mark--text{padding:0 7px;font-size:11px;font-weight:800;letter-spacing:.02em;white-space:nowrap}
-.ds-mark--coupa{padding:0 6px;background:#fff;border:1px solid var(--b2);color:#0b4ea2}
-.ds-mark--coupa img{display:block;border-radius:3px;background:#0659d6}
-.ds-mark--coupa b{font-size:11px;font-weight:800;letter-spacing:.02em}
+/* Coupa alone has no mark; the switch shows an empty slot for it. */
+.ds-mark--none{background:none;border:1.5px dashed var(--b2)}
 .ds-text{font-size:var(--fs-sm);color:var(--t2);white-space:nowrap}
-/* Apply to Related Opportunities? */
-.rel-ask__lead{margin:0 0 12px;font-size:var(--fs-sm);line-height:20px;color:var(--t1)}
-.rel-ask__list{display:flex;flex-direction:column;gap:8px}
-.rel-ask__item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--b2);border-radius:8px}
-.rel-ask__item > span{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-sm);line-height:18px}
-.rel-ask__item > span > span{color:var(--t2)}
+/* Related Signals (complete / dismiss with related): an info banner with
+   the details, then the question. */
+.rel-ask__banner{display:flex;align-items:flex-start;gap:var(--sp-sm);padding:var(--sp-md) var(--sp-lg);margin:0 0 16px;
+  border-radius:var(--r-xs);background:var(--primary-subtle);font-size:var(--fs-sm);line-height:20px;color:var(--brand-subtle-text)}
+.rel-ask__banner > .mi{color:var(--primary);margin-top:2px}
+.rel-ask__banner > span:not(.mi){flex:1}
+.rel-ask__lead{margin:0;font-size:var(--fs-sm);line-height:20px;color:var(--t1)}
 
-/* Review Consolidated Line Items, without the lines: four figures and, once
-   a CSV is uploaded, the file it is using. */
-.opp-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
-.opp-sum__stat{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--b2);border-radius:8px}
-.opp-sum__stat span{font-size:12px;color:var(--t2)}
-.opp-sum__stat b{font-size:18px;color:var(--t1)}
-.opp-upl{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid var(--b2);border-radius:8px;
-  background:var(--s3);font-size:var(--fs-sm)}
-.opp-upl > span:not(.spacer){display:flex;flex-direction:column;gap:2px;color:var(--t2)}
-.opp-upl b{color:var(--t1)}
-.opp-upl .spacer{flex:1}
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
+
+/* The review stepper, after the Clarity Kit's cui-stepper (ordered,
+   horizontal, labels beside 32px markers, a 2px line between steps). */
+.opp-stepper{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;padding:16px;list-style:none;
+  border:1px solid var(--b2);border-radius:8px}
+.opp-step{--_fg:var(--t2);display:flex;align-items:flex-start;gap:8px;flex:0 1 auto;min-width:0;max-width:200px;color:var(--_fg)}
+.opp-step__marker{flex:none;width:32px;height:32px;display:grid;place-items:center;box-sizing:border-box;border-radius:50%;color:var(--_fg)}
+.opp-step__marker--done{background:var(--text-link);color:#fff}
+.opp-step__marker--done .mi{font-size:20px}
+.opp-step__marker--number{border:1px solid var(--b2);background:var(--s1);color:var(--t2);font-size:var(--fs-sm)}
+.opp-step__text{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding-top:6px}
+.opp-step__title{font-size:var(--fs-sm);line-height:20px;font-weight:600}
+.opp-step__description{font-size:12px;line-height:16px;color:var(--t2);overflow-wrap:anywhere}
+.opp-step__description .link{display:inline;padding:0;font-size:12px;text-align:left}
+.opp-step__act{margin-top:6px}
+.opp-step--active{--_fg:var(--t1)}
+.opp-step--active .opp-step__marker--number{border-color:var(--primary-border-transparent,var(--primary));background:var(--primary-subtle);
+  color:var(--text-link);font-weight:700}
+.opp-step--complete{--_fg:var(--text-link)}
+.opp-stepper__line{flex:1 1 16px;min-width:16px;height:0;margin-top:15px;border-top:2px solid var(--b2)}
+/* The suggested lines, when step 1's View link is used. */
+.opp-lines{margin-top:12px;max-height:220px;overflow:auto;border:1px solid var(--b2);border-radius:8px}
+.opp-lines table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.opp-lines th,.opp-lines td{padding:6px 10px;border-bottom:1px solid var(--b2);text-align:left}
+.opp-lines th{position:sticky;top:0;background:var(--s3);font-weight:700;color:var(--t2)}
+.opp-lines .num{text-align:right}
+.opp-lines tr:last-child td{border-bottom:0}
 
 /* The bell's red dot: always on, to say there is something new. */
 .circle-btn--badged{position:relative}
 .circle-btn__badge{position:absolute;top:3px;right:4px;width:8px;height:8px;border-radius:50%;
   background:#e42a25;box-shadow:0 0 0 2px var(--s1);pointer-events:none}
 
-/* The data-source icon switch, a prototype control like the CCS one. */
+/* The data-source state switch, a prototype control like the CCS one. */
 #ds-switch{position:fixed;left:12px;bottom:12px;z-index:85;display:flex;align-items:center;gap:2px;padding:4px;max-width:calc(100vw - 24px);
   overflow-x:auto;border:1px dashed #9aa7b6;border-radius:12px;background:var(--s1);box-shadow:0 2px 8px rgba(0,0,0,.18);
   font-family:var(--font-control);font-size:12px;color:var(--t2)}
