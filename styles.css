@@ -2088,6 +2088,11 @@ body.navi-open .navi-fab{display:none}
   font-size:var(--fs-sm);font-weight:600;color:var(--primary);text-align:left;
 }
 .navi-pill:hover{background:var(--primary-subtle)}
+/* The product's own response buttons: grey outline, dark text, a glyph. */
+.navi-pill--plain{display:inline-flex;align-items:center;gap:6px;border-color:var(--t3,#6b7785);color:var(--t1);font-weight:400}
+.navi-pill--plain:hover{background:var(--s3)}
+/* Copy / thumbs under a response. */
+.navi-fb{display:flex;gap:10px;margin-top:-8px;color:var(--t3,#6b7785)}
 
 /* The artifact as the chat carries it. Outlined in the AI colour, because
    unlike the ready card it is a thing the agent made rather than a form. */
@@ -2117,12 +2122,18 @@ body.navi-open .navi-fab{display:none}
 }
 .navi-bar__field > span{flex:1;min-width:0;font-size:var(--fs-sm);color:var(--t3)}
 .navi-bar__field .navi-icon{color:var(--primary)}
-/* Attach, while Navi is waiting on a file: a pill in the field, ringed so it
-   is the next thing to do. */
-.navi-attach{display:inline-flex;align-items:center;gap:4px;flex:none;padding:4px 10px 4px 8px;border-radius:var(--r-pill);
-  border:1px solid var(--primary);background:var(--primary-subtle);color:var(--text-link);font-size:var(--fs-sm);font-weight:600;
-  box-shadow:0 0 0 3px rgba(20,103,225,.18)}
-.navi-attach:hover{background:var(--s1)}
+/* Navi's upload window (Attach File): a dashed drop zone over the chat. */
+.navi-drop{position:absolute;inset:44px 12px 12px;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:24px;border:2px dashed #8f95e6;border-radius:12px;background:rgba(235,238,255,.96);text-align:center;
+  font-size:var(--fs-sm);line-height:22px;color:var(--t1)}
+.navi-drop.is-over{background:rgba(220,226,255,.98);border-color:var(--primary)}
+.navi-drop__x{position:absolute;top:12px;right:12px;width:32px;height:32px;display:grid;place-items:center;color:var(--t1)}
+.navi-drop__ico .mi{font-size:44px;color:var(--t1)}
+.navi-drop b{font-size:20px;line-height:28px;font-weight:500}
+.navi-drop__types{font-weight:600;color:var(--t2)}
+.navi-drop__browse{margin-top:12px;padding:6px 22px;border:1px solid var(--primary);border-radius:8px;background:var(--s1);
+  color:var(--primary);font-size:var(--fs-sm);font-weight:600}
+.navi-drop__browse:hover{background:var(--primary-subtle)}
 
 /* fixed1: the whole page below the top navigation, whose height is measured
    rather than assumed (see naviTop). Three columns, as the frame has them —
