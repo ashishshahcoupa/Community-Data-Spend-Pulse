@@ -4318,20 +4318,14 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .opp-step__description .link{display:inline;padding:0;font-size:12px;text-align:left}
 .opp-step__act{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .opp-step{max-width:260px}
-.opp-consol__note{margin-top:12px}
+.opp-consol__note{margin-top:12px;align-items:flex-start}
+/* The note's glyph takes its title's colour and sits on its line. */
+.opp-consol__note > .mi{color:#7a4d00;margin-top:2px}
 .opp-step--active{--_fg:var(--t1)}
 .opp-step--active .opp-step__marker--number{border-color:var(--primary-border-transparent,var(--primary));background:var(--primary-subtle);
   color:var(--text-link);font-weight:700}
 .opp-step--complete{--_fg:var(--text-link)}
 .opp-stepper__line{flex:1 1 16px;min-width:16px;height:0;margin-top:15px;border-top:2px solid var(--b2)}
-/* The suggested lines, when step 1's View link is used. */
-.opp-lines{margin-top:12px;max-height:220px;overflow:auto;border:1px solid var(--b2);border-radius:8px}
-.opp-lines table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
-.opp-lines th,.opp-lines td{padding:6px 10px;border-bottom:1px solid var(--b2);text-align:left}
-.opp-lines th{position:sticky;top:0;background:var(--s3);font-weight:700;color:var(--t2)}
-.opp-lines .num{text-align:right}
-.opp-lines tr:last-child td{border-bottom:0}
-
 /* The bell's red dot: always on, to say there is something new. */
 .circle-btn--badged{position:relative}
 .circle-btn__badge{position:absolute;top:3px;right:4px;width:8px;height:8px;border-radius:50%;
