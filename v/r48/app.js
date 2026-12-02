@@ -5705,6 +5705,20 @@ function oppSourcingFlow(rows, r, c) {
   };
 }
 
+/** The hand-off once Navi has its lines: the full sourcing flow takes over
+    the chat, its ask carrying the file (by the attached file's name, when
+    there is one) and `note` in place of the usual last sentence. */
+function oppNaviContinue(note, fileName) {
+  const r = oppConsol && oppAnyRow(oppConsol.rowId);
+  if (!r || !naviChat.flow) return;
+  const full = oppSourcingFlow(oppRows(), r, oppConsol);
+  const [ask, ...rest] = full.beats;
+  const m = ask.msgs[0];
+  const msg = { ...m, text: `${oppSourcingAsk(r)} ${note}`, file: m.file && fileName ? { ...m.file, name: fileName } : m.file };
+  naviChat.flow = { ...full, attach: false };
+  naviPlay([{ ...ask, msgs: [msg] }].concat(rest));
+}
+
 /** The review form's line items when the reader approved a consolidation:
     one accordion per approved line, the seven fields they reviewed as the
     request, and the row's sourcing details. */
@@ -6268,53 +6282,47 @@ OVERLAYS['inv-confirm'] = () => {
   };
 };
 
-/* Review Consolidated Line Items — see `oppConsolidate`. The lines are not
-   shown here: the reader proceeds with the ones Navi built, or downloads them
-   as a CSV to review and edit (which can take days), uploads the edited file,
-   and proceeds with that. Four actions: Proceed, Download, Upload and Close. */
+/* Review Consolidated Line Items — see `oppConsolidate`. Three steps:
+   download the lines (Navi's suggested ones, or every line behind them),
+   review and edit them, then proceed to Navi. The file is attached in Navi,
+   not here — the modal says so twice, since nothing carries over. */
 OVERLAYS['opp-consolidate'] = () => {
   const c = oppConsol;
   const row = c && oppAnyRow(c.rowId);
   if (!c || !row) return { kind: 'modal', width: 640, body: '<p>Nothing to consolidate.</p>' };
-  /* What Navi consolidated, counted once from its own lines and kept, so an
-     uploaded file (which carries no source lines) does not change it. */
   if (c.origLines == null) {
     c.origLines = c.items.reduce((t, x) => t + x.sources.length, 0);
     c.docs = new Set(c.items.flatMap((x) => x.sources.map((y) => y.doc))).size;
   }
-  const on = c.items.filter((x) => x.include).length;
-  const file = `consolidated-line-items-${row.commodity.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
   return {
     kind: 'modal', width: 880,
     head: `<h3>Review Consolidated Line Items</h3><span class="spacer"></span>
       <button class="ov-close" data-act="close" aria-label="Close">${mi('close')}</button>`,
     body: `<div class="alert alert--flush">${mi('info', 'mi--sm')}
         <div class="alert__body"><div class="alert__text">Navi consolidated <b>${c.origLines} line items</b>
-        from ${c.docs} documents into <b>${(c.suggested || c.items).length}</b> for this ${esc(row.type)}
-        opportunity (${esc(row.commodity)}, $${esc(row.amount)}). Review them in the steps below, or skip
-        the review and proceed with the suggested lines.</div></div></div>
-      ${oppConsolStepper(c, file, on)}
+        from ${c.docs} documents into <b>${c.items.length}</b> for this ${esc(row.type)}
+        opportunity (${esc(row.commodity)}, $${esc(row.amount)}). Download the lines to review them,
+        then attach the CSV in Navi.</div></div></div>
+      ${oppConsolStepper(c, row)}
       ${c.viewLines ? oppConsolTable(c) : ''}
-      <input type="file" accept=".csv,text/csv" class="sr-only" id="opp-consol-file" data-change="opp-consol-file"
-        tabindex="-1" aria-hidden="true">`,
-    /* Proceed with Suggested Lines is always there, the way to skip the
-       review; once a file is uploaded it steps back and Proceed with
-       Uploaded Lines joins it as the primary action. */
+      <div class="alert alert--warn opp-consol__note">${mi('attach_file', 'mi--sm')}
+        <div class="alert__body"><div class="alert__title">Upload the CSV in Navi</div>
+        <div class="alert__text">Files are not uploaded here. After you select <b>Proceed to Navi</b>, use
+        <b>Attach</b> in the Navi chat to upload your edited CSV, or ask Navi to use the suggested lines.</div></div></div>`,
     foot: `${btn('Close', { kind: 'outline-secondary', act: 'close' })}<span class="spacer"></span>
-      ${btn('Proceed with Suggested Lines', { kind: c.uploaded ? 'outline' : 'primary', icon: 'auto_awesome',
-    act: 'opp-consol-send', arg: 'suggested' })}
-      ${c.uploaded ? btn('Proceed with Uploaded Lines', { kind: 'primary', icon: 'auto_awesome',
-    act: 'opp-consol-send', arg: 'uploaded' }) : ''}`,
+      ${btn('Proceed to Navi', { kind: 'primary', icon: 'auto_awesome', act: 'opp-consol-send' })}`,
   };
 };
 
+/** The file names the two downloads use. */
+const oppConsolFile = (row, all) => `${all ? 'all' : 'consolidated'}-line-items-${
+  row.commodity.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
+
 /** The review, as the Clarity Kit's ordered horizontal stepper
-    (cui-stepper, 20707:160809): Download, Review and Edit, Upload, Proceed.
-    Download and Upload carry their buttons; steps before the active one are
-    done. Skipping the review is the footer's Proceed with Suggested Lines. */
-function oppConsolStepper(c, file, on) {
-  const got = !!(c.downloaded || c.viewLines || c.uploaded);
-  const active = c.uploaded ? 3 : got ? 1 : 0;
+    (cui-stepper, 20707:160809): Download, Review and Edit, Proceed to Navi.
+    Step 1 carries both downloads; steps before the active one are done. */
+function oppConsolStepper(c, row) {
+  const active = c.downloaded || c.viewLines ? 1 : 0;
   const line = '<li class="opp-stepper__line" aria-hidden="true"></li>';
   const step = (i, title, desc, act = '') => {
     const st = i < active ? 'complete' : i === active ? 'active' : 'default';
@@ -6324,29 +6332,37 @@ function oppConsolStepper(c, file, on) {
       <span class="opp-step__text"><span class="opp-step__title">${title}</span>
         <span class="opp-step__description">${desc}</span>${act ? `<span class="opp-step__act">${act}</span>` : ''}</span></li>`;
   };
-  const upl = c.uploaded
-    ? `${esc(c.uploaded.name)} · ${on} lines <button class="link" data-act="opp-consol-unupload"
-        title="Use Navi's suggested lines again">Remove</button>`
-    : 'The edited file';
   return `<ol class="opp-stepper" aria-label="Review the lines">
-    ${step(0, 'Download Lines', `<button class="link" data-act="opp-consol-view">${c.viewLines ? 'Hide' : 'View'}
-      suggested lines</button>`, btn('Download CSV', { kind: 'outline', sm: true, icon: 'download',
-    act: 'opp-consol-download', arg: file }))}${line}
+    ${step(0, 'Download Lines', `The ${c.items.length} suggested lines, or all ${c.origLines} lines behind them.
+      <button class="link" data-act="opp-consol-view">${c.viewLines ? 'Hide' : 'View'} suggested lines</button>`,
+    `${btn('Download Suggested Lines', { kind: 'outline', sm: true, icon: 'download', act: 'opp-consol-download', arg: 'suggested' })}
+     ${btn('Download All Lines', { kind: 'outline', sm: true, icon: 'download', act: 'opp-consol-download', arg: 'all' })}`)}${line}
     ${step(1, 'Review and Edit', 'Change, add or remove lines in the CSV')}${line}
-    ${step(2, 'Upload Lines', upl, btn(c.uploaded ? 'Replace CSV' : 'Upload CSV', { kind: 'outline', sm: true,
-    icon: 'upload', act: 'opp-consol-upload' }))}${line}
-    ${step(3, 'Proceed', c.uploaded ? 'With the uploaded lines' : 'Navi drafts the sourcing event')}
+    ${step(2, 'Proceed to Navi', 'Attach the edited CSV in the Navi chat, and Navi drafts the sourcing event')}
   </ol>`;
 }
 
 /** The suggested lines, read-only, for step 1's View link. */
 function oppConsolTable(c) {
-  const rows = (c.suggested || c.items).filter((x) => x.include);
+  const rows = c.items.filter((x) => x.include);
   return `<div class="opp-lines"><table>
     <thead><tr><th>Line</th><th>Line-item Description</th><th>UoM</th><th class="num">Quantity</th><th class="num">Price</th></tr></thead>
     <tbody>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.desc)}</td><td>${esc(x.uom)}</td>
       <td class="num">${esc(x.qty)}</td><td class="num">$${Number(x.price).toFixed(2)}</td></tr>`).join('')}</tbody>
   </table></div>`;
+}
+
+/** Download All Lines: every document line behind the suggestion, with the
+    document and suggested line it was consolidated into. Same columns as the
+    suggested file otherwise, so either one can be attached in Navi. */
+function oppConsolAllCsv(c) {
+  const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const head = ['Line', 'Document', 'Suggested Line', 'Line-item Description', 'UoM', 'Quantity', 'Price',
+    'Commodity', 'Supplier Part Number', 'Manufacturer Part Number'];
+  let n = 0;
+  const rows = c.items.flatMap((x, i) => x.sources.map((y) => [n += 1, y.doc, i + 1, y.desc, y.uom, y.qty,
+    Number(y.price).toFixed(2), x.commodity, y.spn, y.mpn]));
+  return [head].concat(rows).map((r) => r.map(q).join(',')).join('\r\n');
 }
 
 /** The CSV the reader uploads, read back into lines: the same columns the
@@ -6975,8 +6991,9 @@ OVERLAYS['sd-new'] = () => genericSignalDrawer('asn-delayed');
 
 /* --- Completing or dismissing a signal with related ones ------------------
    A signal that lists Related Signals asks first whether Mark As Completed
-   or Dismiss Signal should take its related signals with it: all of them
-   (the primary action) or this signal only. It counts the ones still open. */
+   or Dismiss Signal should take its related signals with it: this signal
+   (the primary action) or all of them. It counts the ones still open. A
+   dismissal from it carries no Undo. */
 let relatedAsk = null;        // { act: 'complete' | 'dismiss', id, ids }
 let relatedAskBypass = false; // the answer is being carried out
 
@@ -6994,9 +7011,8 @@ function askAboutRelated(act, s) {
 }
 
 /* Related Signals: one title for both actions, the details in an info
-   banner, and the related signals taken along as the primary action — they
-   share the one commodity, so a reason to close one usually closes them all
-   (Dismiss keeps its Undo). This Signal Only is the secondary way out. */
+   banner. The signal the reader acted on is the primary action; taking its
+   related signals along is the secondary one. */
 OVERLAYS['sd-apply-related'] = () => {
   const q = relatedAsk || { act: 'complete', ids: [] };
   const s = signalById(q.id) || {};
@@ -7010,13 +7026,13 @@ OVERLAYS['sd-apply-related'] = () => {
       <button class="ov-close" data-act="close" aria-label="Close">${mi('close')}</button>`,
     body: `<div class="rel-ask__banner" role="note">${mi('info', 'mi--sm')}<span>This signal has
       ${n} related ${n === 1 ? 'signal' : 'signals'}${group}. ${dismiss
-      ? `Dismissing all ${n + 1} moves them to Dismissed together, with one Undo.`
+      ? `Dismissing all ${n + 1} moves them to Dismissed together.`
       : `Completing all ${n + 1} marks them as completed together.`}</span></div>
       <p class="rel-ask__lead">Do you want to ${dismiss ? 'dismiss' : 'complete'} the related
         ${n === 1 ? 'signal' : 'signals'} as well?</p>`,
     foot: `${btn('Cancel', { kind: 'outline-secondary', act: 'close' })}<span class="spacer"></span>
-      ${btn(`${verb} This Signal Only`, { kind: 'outline', act: 'rel-ask-go', arg: 'one' })}
-      ${btn(`${verb} All ${n + 1} Signals`, { kind: 'primary', act: 'rel-ask-go', arg: 'all' })}`,
+      ${btn(`${verb} All ${n + 1} Signals`, { kind: 'outline', act: 'rel-ask-go', arg: 'all' })}
+      ${btn(`${verb} This Signal`, { kind: 'primary', act: 'rel-ask-go', arg: 'one' })}`,
   };
 };
 
@@ -8447,8 +8463,8 @@ function naviMsgHTML(m, last) {
        same reason the progress row is: an offer that has been taken is not
        standing any more, and what was chosen is in the thread as the ask. */
     case 'pills':
-      return last && (m.pills || []).length ? `<div class="navi-pills">${m.pills.map(([id, label]) =>
-        `<button class="navi-pill" data-act="navi-pill" data-arg="${esc(id)}"
+      return last && (m.pills || []).length ? `<div class="navi-pills">${m.pills.map(([id, label, act]) =>
+        `<button class="navi-pill" data-act="${act || 'navi-pill'}" data-arg="${esc(id)}"
           >${esc(label)}</button>`).join('')}</div>` : '';
     case 'artifact':
       return naviArtCardHTML(m);
@@ -8459,10 +8475,18 @@ function naviMsgHTML(m, last) {
 
 /** The chat input. Decorative, like the prototype's other search fields — the
     flow is scripted, so there is nothing for a message to do. */
-const naviInputHTML = () => `<div class="navi-bar">
-  <div class="navi-bar__field"><span>How can Navi help you today?</span>
+const naviInputHTML = () => {
+  /* A flow waiting on a file (the Opportunities hand-off) gets a working
+     Attach in the field, called out until the file is in. */
+  const attach = !!(naviChat.flow && naviChat.flow.attach);
+  return `<div class="navi-bar">
+  <div class="navi-bar__field">${attach ? `<button class="navi-attach" data-act="navi-attach"
+      aria-label="Attach a file">${mi('attach_file', 'mi--sm')}Attach</button>
+    <input type="file" accept=".csv,text/csv" class="sr-only" id="navi-file" data-change="navi-file"
+      tabindex="-1" aria-hidden="true">` : ''}<span>How can Navi help you today?</span>
     <button class="navi-icon" aria-label="Send">${mi('send', 'mi--sm')}</button></div>
 </div>`;
+};
 
 const naviPanelHTML = () => naviHeadHTML('float') + naviMsgsHTML() + naviInputHTML();
 
@@ -9308,13 +9332,17 @@ function toast(title, text, opts = {}) {
   const el = document.createElement('div');
   /* `tone: 'solid'` — the filled green success toast the newer pages use
      (Bulk Edit); every other toast keeps the white card with a green edge. */
+  /* The default is the Clarity Kit's Snackbar (14378:168797): the dark
+     neutral surface, the message in white, Undo as an outlined button and a
+     close. The solid tone keeps its own look, with its glyph. */
   el.className = `toast${opts.tone ? ` toast--${opts.tone}` : ''}`;
   el.setAttribute('role', 'status');
-  el.innerHTML = `${mi('check_circle', 'mi--sm')}
+  const undoBtn = undo === 'bls' ? '<button class="toast__action" data-act="undo-bls">Undo</button>'
+    : typeof undo === 'function' ? '<button class="toast__action" data-undo="1">Undo</button>' : '';
+  el.innerHTML = `${opts.tone ? mi('check_circle', 'mi--sm') : ''}
     <div class="toast__body"><b>${esc(title)}</b><span>${esc(text)}</span></div>
-    ${undo === 'bls' ? '<button class="link" data-act="undo-bls">Undo</button>'
-      : typeof undo === 'function' ? '<button class="link" data-undo="1">Undo</button>' : ''}
-    <button class="ov-close" data-act="dismiss-toast" aria-label="Dismiss">${mi('close', 'mi--sm')}</button>`;
+    <div class="toast__actions">${undoBtn}
+      <button class="toast__close" data-act="dismiss-toast" aria-label="Dismiss">${mi('close', 'mi--sm')}</button></div>`;
 
   const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 200); };
   if (typeof undo === 'function') {
@@ -9322,7 +9350,7 @@ function toast(title, text, opts = {}) {
   }
   toastLayer.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(close, 6000);
+  setTimeout(close, 5000);
 }
 
 /* --- action dispatch --------------------------------------------------- */
@@ -9528,9 +9556,7 @@ const ACTIONS = {
     if (q.act === 'dismiss') {
       closeAllOverlays();
       renderScreen();
-      toast('Signals Dismissed', `${ids.length} signals moved to Dismissed.`, {
-        undo: () => { prev.forEach(([id, st]) => Object.assign(state.signals[id], st)); renderScreen(); },
-      });
+      toast('Signals Dismissed', `${ids.length} signals moved to Dismissed.`, { undo: false });
     } else {
       renderScreen();
       refreshTopOverlay();
@@ -10012,20 +10038,22 @@ const ACTIONS = {
     if (!oppConsol || oppConsol.rowId !== id) oppConsol = { rowId: id, items: oppConsolidate(r) };
     openOverlay('opp-consolidate');
   },
-  /** Download Lines to CSV: the file, and step 1 of the process ticked.
-      Started from a detached link, since the click handler stops an anchor
-      carrying data-act from following its own href. */
-  'opp-consol-download': (file) => {
-    if (!oppConsol) return;
+  /** Download Suggested Lines / Download All Lines: the file, and step 1
+      ticked. Started from a detached link, since the click handler stops an
+      anchor carrying data-act from following its own href. */
+  'opp-consol-download': (which) => {
+    const row = oppConsol && oppAnyRow(oppConsol.rowId);
+    if (!row) return;
+    const all = which === 'all';
     const a = document.createElement('a');
-    a.href = `data:text/csv;charset=utf-8,${encodeURIComponent(oppConsolCsv(oppConsol))}`;
-    a.download = file || 'consolidated-line-items.csv';
+    a.href = `data:text/csv;charset=utf-8,${encodeURIComponent(all ? oppConsolAllCsv(oppConsol) : oppConsolCsv(oppConsol))}`;
+    a.download = oppConsolFile(row, all);
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     oppConsol.downloaded = true;
     refreshTopOverlay();
-    toast('CSV Downloaded', 'Edit the lines in the file, then use Upload Lines from CSV.', { undo: false });
+    toast('CSV Downloaded', 'Edit the lines in the file, then attach it in Navi.', { undo: false });
   },
   /** View the suggested lines: shown in the modal, read-only. */
   'opp-consol-view': () => {
@@ -10033,56 +10061,45 @@ const ACTIONS = {
     oppConsol.viewLines = !oppConsol.viewLines;
     refreshTopOverlay();
   },
-  /** Upload lines from CSV: the file picker. */
-  'opp-consol-upload': () => { const el = document.getElementById('opp-consol-file'); if (el) el.click(); },
-  'opp-consol-file': (v, el) => {
+  /** Proceed to Navi: the chat opens asking for the file. Attach (or the
+      suggested-lines pill) carries the hand-off on — see oppNaviContinue. */
+  'opp-consol-send': () => {
+    const r = oppConsol && oppAnyRow(oppConsol.rowId);
+    if (!r) return;
+    const n = oppConsol.items.length;
+    closeAllOverlays();
+    overlayHash();
+    openNaviChat({
+      signal: null, opp: r.id, item: r.commodity, attach: true,
+      beats: [{ msgs: [
+        { k: 'rich', text: `I'm ready to draft a sourcing event for *${r.commodity}* (${r.type}, $${r.amount}). `
+          + 'Attach your edited CSV of line items using *Attach* below, and I’ll use those lines.' },
+        { k: 'pills', pills: [['suggested', `Use the ${n} suggested lines`, 'navi-opp-suggested']] },
+      ] }],
+    });
+  },
+  /** Attach, in the Navi chat: the file picker. */
+  'navi-attach': () => { const el = document.getElementById('navi-file'); if (el) el.click(); },
+  /** The file attached in Navi: read as line items, then the hand-off plays on. */
+  'navi-file': (v, el) => {
     const f = el.files && el.files[0];
     if (!f || !oppConsol) return;
     const reader = new FileReader();
     reader.onload = () => {
       const items = oppParseCsv(String(reader.result || ''));
       if (!items || !items.length) {
-        toast('Could Not Read the File', 'Upload the CSV downloaded from here, with its header row.', { undo: false });
+        toast('Could Not Read the File', 'Attach a CSV with a Line-item Description column.', { undo: false });
         return;
       }
-      if (!oppConsol.suggested) oppConsol.suggested = oppConsol.items;
       oppConsol.items = items;
-      oppConsol.uploaded = { name: f.name };
-      refreshTopOverlay();
-      toast('Lines Uploaded', `${items.length} line items from ${f.name}.`, { undo: false });
+      oppNaviContinue(`The ${items.length} line items I reviewed are attached.`, f.name);
     };
     reader.readAsText(f);
   },
-  /** Back to Navi's suggested lines. */
-  'opp-consol-unupload': () => {
-    if (!oppConsol || !oppConsol.suggested) return;
-    oppConsol.items = oppConsol.suggested;
-    oppConsol.suggested = null;
-    oppConsol.uploaded = null;
-    refreshTopOverlay();
-  },
-  /** Proceed with suggested (or uploaded) lines: they go to Navi as a CSV
-      with the ask. */
-  'opp-consol-send': (which) => {
+  /** Use the suggested lines, from the chat. */
+  'navi-opp-suggested': () => {
     if (!oppConsol) return;
-    /* Proceed with Suggested Lines after an upload sends Navi's lines, not the file's. */
-    if (which === 'suggested' && oppConsol.suggested) {
-      oppConsol.items = oppConsol.suggested;
-      oppConsol.suggested = null;
-      oppConsol.uploaded = null;
-    }
-    oppReadConsol();
-    const rows = oppRows();
-    const r = oppAnyRow(oppConsol.rowId);
-    if (!r) return;
-    if (!oppConsol.items.some((x) => x.include)) {
-      toast('Nothing to Send', 'Include at least one line item.', { undo: false });
-      return;
-    }
-    const flow = oppSourcingFlow(rows, r, oppConsol);
-    closeAllOverlays();
-    overlayHash();
-    openNaviChat(flow);
+    oppNaviContinue(`Use the ${oppConsol.items.filter((x) => x.include).length} suggested line items, attached.`);
   },
   /** A related-opportunity marker: the other agents' opportunities it counts. */
   'opp-related': (arg) => { oppRelFor = arg; state.oppRelView = 'all'; openOverlay('opp-related'); },
@@ -10182,8 +10199,10 @@ const ACTIONS = {
       setTimeout(finish, 400);           // fallback if the transition is skipped
     } else finish();
 
+    /* A signal with related ones was dismissed through the Related Signals
+       pop-up, which offers no Undo. */
     toast('Signal Dismissed', `'${s.title}' moved to Dismissed.`, {
-      undo: () => { Object.assign(st, prev); renderScreen(); },
+      undo: relatedAskBypass ? false : () => { Object.assign(st, prev); renderScreen(); },
     });
   },
 
