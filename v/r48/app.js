@@ -5706,19 +5706,34 @@ function oppSourcingFlow(rows, r, c) {
 }
 
 /** The hand-off once Navi has its answer: the sourcing flow takes over the
-    chat after the reader's reply — `text`, carrying the attached file when
-    there is one (`fileName`), whose lines then fill the request. Without a
-    file the request carries the category alone, as Navi cannot read the
-    suggested lines. */
-function oppNaviContinue(text, fileName) {
+    chat after the reader's reply — `text`, or the attached file alone
+    (`fileName`), whose lines then fill the request when it is a CSV that
+    reads. Otherwise the request carries the category alone. */
+function oppNaviContinue(text, fileName, withLines) {
   const r = oppConsol && oppAnyRow(oppConsol.rowId);
   if (!r || !naviChat.flow) return;
-  const full = oppSourcingFlow(oppRows(), r, fileName ? oppConsol : null);
+  const full = oppSourcingFlow(oppRows(), r, withLines ? oppConsol : null);
   const [ask, ...rest] = full.beats;
-  const f = ask.msgs[0].file;
-  const reply = { k: 'me', text, file: f && fileName ? { ...f, name: fileName } : undefined };
-  naviChat.flow = { ...full, attach: false };
+  const f = oppSourcingFlow(oppRows(), r, oppConsol).beats[0].msgs[0].file;
+  const reply = { k: 'me', text, file: fileName ? { ...f, name: fileName,
+    meta: withLines ? `${oppConsol.items.length} line items · CSV` : 'Uploaded' } : undefined };
+  naviChat.flow = full;
+  naviChat.drop = false;
   naviPlay([{ hold: 1600, msgs: [reply] }].concat(rest));
+}
+
+/** A file attached in Navi's upload window (Browse or a drop). A CSV is read
+    for its line items; any other file goes along as a supporting document. */
+function oppNaviFile(f) {
+  if (!f || !oppConsol) return;
+  if (!/\.csv$/i.test(f.name)) { oppNaviContinue('', f.name, false); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const items = oppParseCsv(String(reader.result || ''));
+    if (items && items.length) oppConsol.items = items;
+    oppNaviContinue('', f.name, !!(items && items.length));
+  };
+  reader.readAsText(f);
 }
 
 /** The review form's line items when the reader approved a consolidation:
@@ -8273,6 +8288,7 @@ function openNaviChat(id) {
   naviChat.view = 'chat';
   naviChat.art = null;
   naviChat.picked = [];
+  naviChat.drop = false;
   naviChat.route = currentRoute;
   naviGo(0, true);
 }
@@ -8410,7 +8426,7 @@ function naviMsgHTML(m, last) {
       /* A file rides under the ask only when there is one to carry — the
          Opportunities hand-off sends its approved lines as a CSV. */
       return `<div class="navi-row navi-row--me">
-        <div class="navi-bubble navi-bubble--me">${esc(m.text)}</div>
+        ${m.text ? `<div class="navi-bubble navi-bubble--me">${esc(m.text)}</div>` : ''}
         ${m.file ? `<a class="navi-file" href="${m.file.href}" download="${esc(m.file.name)}"
           title="Download ${esc(m.file.name)}">
           <span class="navi-file__icon">${mi('csv', 'mi--lg')}</span>
@@ -8454,9 +8470,10 @@ function naviMsgHTML(m, last) {
        same reason the progress row is: an offer that has been taken is not
        standing any more, and what was chosen is in the thread as the ask. */
     case 'pills':
-      return last && (m.pills || []).length ? `<div class="navi-pills">${m.pills.map(([id, label, act]) =>
-        `<button class="navi-pill" data-act="${act || 'navi-pill'}" data-arg="${esc(id)}"
-          >${esc(label)}</button>`).join('')}</div>` : '';
+      return last && (m.pills || []).length ? `<div class="navi-pills">${m.pills.map(([id, label, act, icon]) =>
+        `<button class="navi-pill${m.plain ? ' navi-pill--plain' : ''}" data-act="${act || 'navi-pill'}" data-arg="${esc(id)}"
+          >${icon ? mi(icon, 'mi--sm') : ''}${esc(label)}</button>`).join('')}</div>${m.plain ? `<div class="navi-fb">${
+  ['content_copy', 'thumb_up', 'thumb_down'].map((g) => `<span>${mi(g, 'mi--sm')}</span>`).join('')}</div>` : ''}` : '';
     case 'artifact':
       return naviArtCardHTML(m);
     default:
@@ -8466,20 +8483,25 @@ function naviMsgHTML(m, last) {
 
 /** The chat input. Decorative, like the prototype's other search fields — the
     flow is scripted, so there is nothing for a message to do. */
-const naviInputHTML = () => {
-  /* A flow waiting on a file (the Opportunities hand-off) gets a working
-     Attach in the field, called out until the file is in. */
-  const attach = !!(naviChat.flow && naviChat.flow.attach);
-  return `<div class="navi-bar">
-  <div class="navi-bar__field">${attach ? `<button class="navi-attach" data-act="navi-attach"
-      aria-label="Attach a file">${mi('attach_file', 'mi--sm')}Attach</button>
-    <input type="file" accept=".csv,text/csv" class="sr-only" id="navi-file" data-change="navi-file"
-      tabindex="-1" aria-hidden="true">` : ''}<span>How can Navi help you today?</span>
+const naviInputHTML = () => `<div class="navi-bar">
+  <div class="navi-bar__field"><span>How can Navi help you today?</span>
     <button class="navi-icon" aria-label="Send">${mi('send', 'mi--sm')}</button></div>
 </div>`;
-};
 
-const naviPanelHTML = () => naviHeadHTML('float') + naviMsgsHTML() + naviInputHTML();
+/** Navi's upload window (Attach File): a drop zone over the chat, its copy
+    as the product shows it, with Browse for the file picker. */
+const naviDropHTML = () => (naviChat.drop ? `<div class="navi-drop" data-drop="1" role="dialog" aria-label="Upload files">
+  <button class="navi-drop__x" data-act="navi-drop-close" aria-label="Close">${mi('close')}</button>
+  <span class="navi-drop__ico">${mi('cloud_upload')}</span>
+  <b>Drag &amp; Drop Files Here</b>
+  <span>You can upload up to 5 files, 25MB each</span>
+  <span class="navi-drop__types">Supported file types: pdf,xlsx,docx</span>
+  <button class="navi-drop__browse" data-act="navi-browse">Browse</button>
+  <input type="file" accept=".csv,.pdf,.xlsx,.docx" class="sr-only" id="navi-file" data-change="navi-file"
+    tabindex="-1" aria-hidden="true">
+</div>` : '');
+
+const naviPanelHTML = () => naviHeadHTML('float') + naviMsgsHTML() + naviInputHTML() + naviDropHTML();
 
 /** The chat collapsed out of the way, which is where Publish leaves it: the
     reader is watching the event move to Production, and a panel 423 wide over
@@ -10046,45 +10068,38 @@ const ACTIONS = {
     refreshTopOverlay();
     toast('CSV Downloaded', 'Edit the lines in the file, then attach it in Navi.', { undo: false });
   },
-  /** Proceed to Navi: the opportunity goes across as the ask, without its
-      lines, and Navi asks for the edited CSV or to go on without one. */
+  /** Proceed to Navi: only the commodity goes across, as the product sends
+      it (PM, Dec 2026), and Navi's own attachment question follows — its
+      text is the product's, word for word. */
   'opp-consol-send': () => {
     const r = oppConsol && oppAnyRow(oppConsol.rowId);
     if (!r) return;
     closeAllOverlays();
     overlayHash();
     openNaviChat({
-      signal: null, opp: r.id, item: r.commodity, attach: true,
+      signal: null, opp: r.id, item: r.commodity,
       beats: [
-        { hold: 1600, msgs: [{ k: 'me', text: oppSourcingAsk(r) }] },
+        { hold: 1400, msgs: [{ k: 'me', text: `Help me create a source for commodity ${r.commodity}` }] },
         { msgs: [
-          { k: 'rich', text: 'To add line items to this sourcing event, attach your edited CSV using '
-            + '*Attach* below. Or proceed without one and add line items later in the request.' },
-          { k: 'pills', pills: [['skip', 'Proceed without line items', 'navi-opp-skip']] },
+          { k: 'rich', text: 'Do you have any supporting documents?' },
+          { k: 'rich', text: 'Upload now or click *Continue without attachment*.', feedback: true },
+          { k: 'pills', plain: true, pills: [
+            ['skip', 'Continue without attachment', 'navi-opp-skip'],
+            ['attach', 'Attach File', 'navi-drop-open', 'attach_file'],
+          ] },
         ] },
       ],
     });
   },
-  /** Attach, in the Navi chat: the file picker. */
-  'navi-attach': () => { const el = document.getElementById('navi-file'); if (el) el.click(); },
-  /** The file attached in Navi: read as line items, then the hand-off plays on. */
-  'navi-file': (v, el) => {
-    const f = el.files && el.files[0];
-    if (!f || !oppConsol) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const items = oppParseCsv(String(reader.result || ''));
-      if (!items || !items.length) {
-        toast('Could Not Read the File', 'Attach a CSV with a Line-item Description column.', { undo: false });
-        return;
-      }
-      oppConsol.items = items;
-      oppNaviContinue(`Here are the ${items.length} line items for the event.`, f.name);
-    };
-    reader.readAsText(f);
-  },
-  /** Proceed without line items: the request carries the category alone. */
-  'navi-opp-skip': () => oppNaviContinue('Proceed without line items.'),
+  /** Attach File: Navi's upload window, over the chat. */
+  'navi-drop-open': () => { naviChat.drop = true; renderNaviChat(); },
+  'navi-drop-close': () => { naviChat.drop = false; renderNaviChat(); },
+  /** Browse, in the upload window: the file picker. */
+  'navi-browse': () => { const el = document.getElementById('navi-file'); if (el) el.click(); },
+  /** A file chosen with Browse. */
+  'navi-file': (v, el) => { if (el.files && el.files[0]) oppNaviFile(el.files[0]); },
+  /** Continue without attachment: the request carries the category alone. */
+  'navi-opp-skip': () => oppNaviContinue('Continue without attachment'),
   /** A related-opportunity marker: the other agents' opportunities it counts. */
   'opp-related': (arg) => { oppRelFor = arg; state.oppRelView = 'all'; openOverlay('opp-related'); },
   /** The list's View dropdown. */
@@ -10291,6 +10306,25 @@ const ACTIONS = {
     });
   },
 };
+
+/* Navi's upload window takes a dropped file as Browse would. */
+document.addEventListener('dragover', (e) => {
+  const z = e.target.closest && e.target.closest('[data-drop]');
+  if (!z) return;
+  e.preventDefault();
+  z.classList.add('is-over');
+});
+document.addEventListener('dragleave', (e) => {
+  const z = e.target.closest && e.target.closest('[data-drop]');
+  if (z && !z.contains(e.relatedTarget)) z.classList.remove('is-over');
+});
+document.addEventListener('drop', (e) => {
+  const z = e.target.closest && e.target.closest('[data-drop]');
+  if (!z) return;
+  e.preventDefault();
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) oppNaviFile(f);
+});
 
 document.addEventListener('click', (e) => {
   hideTip();
