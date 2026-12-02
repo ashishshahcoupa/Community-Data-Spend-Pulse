@@ -5705,18 +5705,20 @@ function oppSourcingFlow(rows, r, c) {
   };
 }
 
-/** The hand-off once Navi has its lines: the full sourcing flow takes over
-    the chat, its ask carrying the file (by the attached file's name, when
-    there is one) and `note` in place of the usual last sentence. */
-function oppNaviContinue(note, fileName) {
+/** The hand-off once Navi has its answer: the sourcing flow takes over the
+    chat after the reader's reply — `text`, carrying the attached file when
+    there is one (`fileName`), whose lines then fill the request. Without a
+    file the request carries the category alone, as Navi cannot read the
+    suggested lines. */
+function oppNaviContinue(text, fileName) {
   const r = oppConsol && oppAnyRow(oppConsol.rowId);
   if (!r || !naviChat.flow) return;
-  const full = oppSourcingFlow(oppRows(), r, oppConsol);
+  const full = oppSourcingFlow(oppRows(), r, fileName ? oppConsol : null);
   const [ask, ...rest] = full.beats;
-  const m = ask.msgs[0];
-  const msg = { ...m, text: `${oppSourcingAsk(r)} ${note}`, file: m.file && fileName ? { ...m.file, name: fileName } : m.file };
+  const f = ask.msgs[0].file;
+  const reply = { k: 'me', text, file: f && fileName ? { ...f, name: fileName } : undefined };
   naviChat.flow = { ...full, attach: false };
-  naviPlay([{ ...ask, msgs: [msg] }].concat(rest));
+  naviPlay([{ hold: 1600, msgs: [reply] }].concat(rest));
 }
 
 /** The review form's line items when the reader approved a consolidation:
@@ -6285,7 +6287,8 @@ OVERLAYS['inv-confirm'] = () => {
 /* Review Consolidated Line Items — see `oppConsolidate`. Three steps:
    download the lines (Navi's suggested ones, or every line behind them),
    review and edit them, then proceed to Navi. The file is attached in Navi,
-   not here — the modal says so twice, since nothing carries over. */
+   not here — the modal says so twice. Navi cannot take the suggested lines
+   as context (a development limit), so only the opportunity goes across. */
 OVERLAYS['opp-consolidate'] = () => {
   const c = oppConsol;
   const row = c && oppAnyRow(c.rowId);
@@ -6304,11 +6307,10 @@ OVERLAYS['opp-consolidate'] = () => {
         opportunity (${esc(row.commodity)}, $${esc(row.amount)}). Download the lines to review them,
         then attach the CSV in Navi.</div></div></div>
       ${oppConsolStepper(c, row)}
-      ${c.viewLines ? oppConsolTable(c) : ''}
       <div class="alert alert--warn opp-consol__note">${mi('attach_file', 'mi--sm')}
         <div class="alert__body"><div class="alert__title">Upload the CSV in Navi</div>
-        <div class="alert__text">Files are not uploaded here. After you select <b>Proceed to Navi</b>, use
-        <b>Attach</b> in the Navi chat to upload your edited CSV, or ask Navi to use the suggested lines.</div></div></div>`,
+        <div class="alert__text">Files will not be uploaded here. After you select <b>Proceed to Navi</b>,
+        use <b>Attach</b> in the Navi chat to upload your edited CSV.</div></div></div>`,
     foot: `${btn('Close', { kind: 'outline-secondary', act: 'close' })}<span class="spacer"></span>
       ${btn('Proceed to Navi', { kind: 'primary', icon: 'auto_awesome', act: 'opp-consol-send' })}`,
   };
@@ -6322,7 +6324,7 @@ const oppConsolFile = (row, all) => `${all ? 'all' : 'consolidated'}-line-items-
     (cui-stepper, 20707:160809): Download, Review and Edit, Proceed to Navi.
     Step 1 carries both downloads; steps before the active one are done. */
 function oppConsolStepper(c, row) {
-  const active = c.downloaded || c.viewLines ? 1 : 0;
+  const active = c.downloaded ? 1 : 0;
   const line = '<li class="opp-stepper__line" aria-hidden="true"></li>';
   const step = (i, title, desc, act = '') => {
     const st = i < active ? 'complete' : i === active ? 'active' : 'default';
@@ -6333,23 +6335,12 @@ function oppConsolStepper(c, row) {
         <span class="opp-step__description">${desc}</span>${act ? `<span class="opp-step__act">${act}</span>` : ''}</span></li>`;
   };
   return `<ol class="opp-stepper" aria-label="Review the lines">
-    ${step(0, 'Download Lines', `The ${c.items.length} suggested lines, or all ${c.origLines} lines behind them.
-      <button class="link" data-act="opp-consol-view">${c.viewLines ? 'Hide' : 'View'} suggested lines</button>`,
+    ${step(0, 'Download Lines', 'Download the lines Navi suggests, or every line they were consolidated from',
     `${btn('Download Suggested Lines', { kind: 'outline', sm: true, icon: 'download', act: 'opp-consol-download', arg: 'suggested' })}
      ${btn('Download All Lines', { kind: 'outline', sm: true, icon: 'download', act: 'opp-consol-download', arg: 'all' })}`)}${line}
-    ${step(1, 'Review and Edit', 'Change, add or remove lines in the CSV')}${line}
-    ${step(2, 'Proceed to Navi', 'Attach the edited CSV in the Navi chat, and Navi drafts the sourcing event')}
+    ${step(1, 'Review and Edit', 'Edit, add or remove lines in the CSV')}${line}
+    ${step(2, 'Proceed to Navi', 'Attach the edited CSV when prompted')}
   </ol>`;
-}
-
-/** The suggested lines, read-only, for step 1's View link. */
-function oppConsolTable(c) {
-  const rows = c.items.filter((x) => x.include);
-  return `<div class="opp-lines"><table>
-    <thead><tr><th>Line</th><th>Line-item Description</th><th>UoM</th><th class="num">Quantity</th><th class="num">Price</th></tr></thead>
-    <tbody>${rows.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.desc)}</td><td>${esc(x.uom)}</td>
-      <td class="num">${esc(x.qty)}</td><td class="num">$${Number(x.price).toFixed(2)}</td></tr>`).join('')}</tbody>
-  </table></div>`;
 }
 
 /** Download All Lines: every document line behind the suggestion, with the
@@ -10055,27 +10046,23 @@ const ACTIONS = {
     refreshTopOverlay();
     toast('CSV Downloaded', 'Edit the lines in the file, then attach it in Navi.', { undo: false });
   },
-  /** View the suggested lines: shown in the modal, read-only. */
-  'opp-consol-view': () => {
-    if (!oppConsol) return;
-    oppConsol.viewLines = !oppConsol.viewLines;
-    refreshTopOverlay();
-  },
-  /** Proceed to Navi: the chat opens asking for the file. Attach (or the
-      suggested-lines pill) carries the hand-off on — see oppNaviContinue. */
+  /** Proceed to Navi: the opportunity goes across as the ask, without its
+      lines, and Navi asks for the edited CSV or to go on without one. */
   'opp-consol-send': () => {
     const r = oppConsol && oppAnyRow(oppConsol.rowId);
     if (!r) return;
-    const n = oppConsol.items.length;
     closeAllOverlays();
     overlayHash();
     openNaviChat({
       signal: null, opp: r.id, item: r.commodity, attach: true,
-      beats: [{ msgs: [
-        { k: 'rich', text: `I'm ready to draft a sourcing event for *${r.commodity}* (${r.type}, $${r.amount}). `
-          + 'Attach your edited CSV of line items using *Attach* below, and I’ll use those lines.' },
-        { k: 'pills', pills: [['suggested', `Use the ${n} suggested lines`, 'navi-opp-suggested']] },
-      ] }],
+      beats: [
+        { hold: 1600, msgs: [{ k: 'me', text: oppSourcingAsk(r) }] },
+        { msgs: [
+          { k: 'rich', text: 'To add line items to this sourcing event, attach your edited CSV using '
+            + '*Attach* below. Or proceed without one and add line items later in the request.' },
+          { k: 'pills', pills: [['skip', 'Proceed without line items', 'navi-opp-skip']] },
+        ] },
+      ],
     });
   },
   /** Attach, in the Navi chat: the file picker. */
@@ -10092,15 +10079,12 @@ const ACTIONS = {
         return;
       }
       oppConsol.items = items;
-      oppNaviContinue(`The ${items.length} line items I reviewed are attached.`, f.name);
+      oppNaviContinue(`Here are the ${items.length} line items for the event.`, f.name);
     };
     reader.readAsText(f);
   },
-  /** Use the suggested lines, from the chat. */
-  'navi-opp-suggested': () => {
-    if (!oppConsol) return;
-    oppNaviContinue(`Use the ${oppConsol.items.filter((x) => x.include).length} suggested line items, attached.`);
-  },
+  /** Proceed without line items: the request carries the category alone. */
+  'navi-opp-skip': () => oppNaviContinue('Proceed without line items.'),
   /** A related-opportunity marker: the other agents' opportunities it counts. */
   'opp-related': (arg) => { oppRelFor = arg; state.oppRelView = 'all'; openOverlay('opp-related'); },
   /** The list's View dropdown. */
