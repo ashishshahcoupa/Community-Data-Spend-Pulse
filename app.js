@@ -5390,11 +5390,19 @@ const OPP_REL_FIELDS = { supplier: 'Supplier', commodity: 'Commodity', region: '
     agent's count: the nine off-contract lines all share North America, but
     they are one agent's one finding, and a marker on every one pointing at the
     other eight would say nothing. `None` relates to nothing. */
+/* Opportunities no other agent's finding overlaps, scattered through the
+   grid's first ten rows (PM review, R48): their Related cell reads `--`, and
+   they appear in no other row's list either. Keyed by supplier and type. */
+const OPP_NO_REL = new Set(['Meridian Technology Group|Supplier Fragmentation',
+  'Halcyon Digital Supply|Supplier Fragmentation', 'Granite Hardware Co.|Off Contract',
+  'Evergreen IT Traders|Off Contract']);
+const oppNoRel = (r) => OPP_NO_REL.has(`${r.supplier}|${r.type}`);
+
 function oppRelated(rows, row, field) {
   const v = row[field];
-  if (!v || v === 'None') return [];
+  if (!v || v === 'None' || oppNoRel(row)) return [];
   return rows.filter((r) => r !== row && r[field] === v && r.type !== row.type
-    && r.status === 'Active');
+    && r.status === 'Active' && !oppNoRel(r));
 }
 
 /* Related opportunities show as one marker per row, in its own Related
@@ -5413,7 +5421,8 @@ function oppAllRelated(rows, row) {
 function oppRowMarker(rows, row) {
   if (!state.oppShowRel) return '';
   const all = oppAllRelated(rows, row);
-  if (!all.length) return '';
+  /* Nothing related: a quiet dash rather than a chip counting 0. */
+  if (!all.length) return '<span class="opp-rel__none" title="No related opportunities">--</span>';
   const tip = `${all.length} overlapping ${all.length === 1 ? 'opportunity' : 'opportunities'} from other agents`;
   return `<button class="opp-rel__mark" data-act="opp-related"
     data-arg="${esc(row.id)}|all" title="${esc(tip)}" aria-label="${esc(tip)}"
@@ -6554,6 +6563,12 @@ function oppAllModal(rows, row) {
   const view = OPP_REL_VIEWS.some(([k]) => k === state.oppRelView) ? state.oppRelView : 'all';
   const list = oppRelView(rows, row, view);
   const fields = Object.keys(OPP_REL_FIELDS);
+  /* Paged as the grid is, with sizes to suit a shorter list: Per page
+     10 | 25 | 50, and the pages when the list runs past one. */
+  const per = [10, 25, 50].includes(state.oppRelPer) ? state.oppRelPer : 10;
+  const pages = Math.max(1, Math.ceil(list.length / per));
+  const page = Math.min(Math.max(0, state.oppRelPage || 0), pages - 1);
+  const shown = list.slice(page * per, page * per + per);
   /* Each column a set share of the width (`opp-rc-*`). */
   const tbl = (items) => `<div class="sup-list opp-list opp-docs opp-rel-list">${table(
     [{ label: 'Opportunity Type', cls: 'opp-rc-type' }, { label: 'Opportunity Amount', cls: 'opp-c-amt opp-rc-amt' }]
@@ -6583,10 +6598,28 @@ function oppAllModal(rows, row) {
       <div class="opp-rel-bar"><label><span>View</span>
         <select class="opp-rel-sel" data-change="opp-relview">
           ${OPP_REL_VIEWS.map(option).join('')}</select></label></div>
-      ${tbl(list)}`,
+      ${tbl(shown)}
+      ${oppRelPagerHTML(per, page, pages, list.length)}`,
     foot: `<span class="spacer"></span>${btn('Close', { kind: 'outline-secondary', act: 'close' })}
       ${btn('Apply as Filter', { kind: 'primary', icon: 'filter_alt', act: 'opp-rel-apply' })}`,
   };
+}
+
+/** The Related Opportunities list's pager: the grid's Per page bar (see
+    supPagerHTML), working here, with Prev / page / Next links once the list
+    runs past a page, and the count. */
+function oppRelPagerHTML(per, page, pages, n) {
+  const size = (v) => (v === per ? `<b>${v}</b>`
+    : `<button class="link" data-act="opp-rel-per" data-arg="${v}">${v}</button>`);
+  const nav = pages > 1 ? `<span class="opp-rel-pages">${page > 0
+    ? `<button class="link" data-act="opp-rel-page" data-arg="${page - 1}">&lsaquo; Prev</button>` : '<span>&lsaquo; Prev</span>'}
+    ${Array.from({ length: pages }, (_, i) => (i === page ? `<b>${i + 1}</b>`
+    : `<button class="link" data-act="opp-rel-page" data-arg="${i}">${i + 1}</button>`)).join('')}
+    ${page < pages - 1 ? `<button class="link" data-act="opp-rel-page" data-arg="${page + 1}">Next &rsaquo;</button>`
+    : '<span>Next &rsaquo;</span>'}</span>` : '';
+  return `<div class="sup-pager opp-rel-pager"><span>Per page</span>${size(10)}<span class="opp-rel-sep">|</span>${size(25)}<span class="opp-rel-sep">|</span>${size(50)}
+    <span class="opp-rel-count">Showing ${n ? page * per + 1 : 0} - ${Math.min(n, (page + 1) * per)} of ${n}</span>
+    <span class="spacer"></span>${nav}</div>`;
 }
 
 /* The related-opportunity marker's list: everything another agent found for
@@ -10101,9 +10134,18 @@ const ACTIONS = {
   /** Continue without attachment: the request carries the category alone. */
   'navi-opp-skip': () => oppNaviContinue('Continue without attachment'),
   /** A related-opportunity marker: the other agents' opportunities it counts. */
-  'opp-related': (arg) => { oppRelFor = arg; state.oppRelView = 'all'; openOverlay('opp-related'); },
+  'opp-related': (arg) => {
+    oppRelFor = arg;
+    state.oppRelView = 'all';
+    state.oppRelPage = 0;
+    state.oppRelPer = 10;
+    openOverlay('opp-related');
+  },
+  /** The list's pager: a page size, or a page. */
+  'opp-rel-per': (v) => { state.oppRelPer = Number(v); state.oppRelPage = 0; refreshTopOverlay(); },
+  'opp-rel-page': (v) => { state.oppRelPage = Number(v); refreshTopOverlay(); },
   /** The list's View dropdown. */
-  'opp-relview': (v, el) => { state.oppRelView = el.value; refreshTopOverlay(); },
+  'opp-relview': (v, el) => { state.oppRelView = el.value; state.oppRelPage = 0; refreshTopOverlay(); },
   /** Apply as Filter, the list's main action: the grid with the view's
       conditions built and shown open in Match Conditions, where they can be
       read and changed. Supplier, Commodity and Transaction Region are one
