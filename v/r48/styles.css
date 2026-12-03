@@ -4354,3 +4354,21 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 #ds-switch button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 /* On a published version it sits above the version badge, which stays. */
 body:has(.version-badge) #ds-switch{bottom:44px}
+
+/* Related, with nothing related: a muted dash where the chip would be. */
+.opp-rel__none{color:var(--t3,#8a94a3)}
+/* The Related Opportunities list's pager: the grid's bar, with pages. */
+.opp-rel-pager{padding:var(--sp-md) 0 0}
+.opp-rel-pager .link:last-child{margin-left:0}
+.opp-rel-pager .opp-rel-count{margin-left:var(--sp-lg);color:var(--se-label)}
+.opp-rel-pages{display:inline-flex;align-items:center;gap:var(--sp-md)}
+.opp-rel-pages > span{color:var(--se-line)}
+.opp-rel-pages b{font-weight:700;color:var(--se-ink)}
+/* The modal sits outside the legacy grid, so its pager names its own colours. */
+.opp-rel-pager{font-family:inherit;color:var(--t2)}
+.opp-rel-pager .link{font-family:inherit;font-size:13px;font-weight:400;color:var(--text-link)}
+.opp-rel-pager b,.opp-rel-pages b{color:var(--t1)}
+.opp-rel-pager > span{color:var(--t2)}
+.opp-rel-pager .opp-rel-sep{color:var(--b2)}
+.opp-rel-pages > span{color:var(--t3,#8a94a3)}
+.opp-rel-pager .opp-rel-count{color:var(--t2)}
