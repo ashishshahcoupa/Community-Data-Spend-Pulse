@@ -6652,10 +6652,11 @@ OVERLAYS['opp-related'] = () => {
    built here from shared parts and differ only by the live card state:
 
      New / no action   Impacts, Actions with the gradient Navi panel and its
-                       CTA, `Last Updated : --`; Mark As Completed disabled
+                       CTA, `Last Updated : --`; Mark As Completed enabled
+                       (it no longer waits on the action, R48)
      Action taken      the Navi panel becomes the completed action — check
                        icon, `<Action> was initiated on <date>`, Last Updated
-                       by line — and Mark As Completed unlocks
+                       by line
      Completed         the Completed chip, and both Mark As Completed and
                        Dismiss Signal are disabled
    ---------------------------------------------------------------------- */
@@ -6920,12 +6921,13 @@ function actionsSection(s, st) {
 
 /** <DialogActions> — all three are Medium Outline buttons; only the label
     colour differs (Close is Secondary, the other two Primary). Mark As
-    Completed unlocks once the action is taken; both gate off once completed. */
+    Completed is enabled from the start on every signal, whether or not its
+    action was taken (R48); both gate off once completed. */
 function sdFoot(s, st) {
   const done = st.status === 'Completed';
   return `<span class="spacer"></span>
     ${btn('Close', { kind: 'outline-secondary', act: 'close' })}
-    ${btn('Mark As Completed', st.actionTaken && !done
+    ${btn('Mark As Completed', !done
       ? { kind: 'outline', act: 'complete-signal', arg: s.id }
       : { kind: 'outline', disabled: true })}
     ${btn('Dismiss Signal', done
@@ -7102,14 +7104,14 @@ OVERLAYS['sd-ccs-strategies'] = () => {
   };
 };
 
-/* The data-source state switch: a prototype control at the bottom left of
-   the landing page, to show the PM what each source does to the Combined
-   Opportunities signal's card, drawer and Opportunities lines. It steps
-   aside while the CCS version switch has the corner. */
+/* The data-source state switch: a prototype control at the bottom left, to
+   show the PM what each source does to the Combined Opportunities signal's
+   card, drawer and Opportunities lines. It is there only while that signal's
+   drawer is open (R48). */
 function syncDsSwitch() {
   const top = overlayStack[overlayStack.length - 1];
-  const ccs = !!top && (top.id === 'sd:off-contract-ccs' || top.id === 'sd-ccs-strategies');
-  const on = currentRoute === 'landing' && !ccs;
+  const ds = signalById(DS_SIGNAL);
+  const on = !!top && !!ds && top.id === signalOverlayId(ds);
   let el = document.getElementById('ds-switch');
   if (!on) { if (el) el.remove(); return; }
   if (!el) {
