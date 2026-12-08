@@ -81,17 +81,16 @@ const NAV = [
                produced, shown in the Actions panel once it has been taken
      ctaOverlay  overlay the footer CTA opens instead of taking the action
                  inline (used by the bespoke transfer flow)
-     source    { logo, name } — a third-party provider to credit on the card
-               footer and the drawer's meta row (see sourceMark)
-     action.naviFlow  id in NAVI_FLOWS. The action hands off to the Navi chat
-               instead of an overlay: the drawer closes and the flow plays out
-     contracts { id, scope, value, renews, notice, orders:[[po, item, value,
-               due], …] } for the Review Contracts form
-     transfer  { from, fromLoc, to, toLoc } for the Internal Warehouse Transfer
-               form, which is shared by every ASN signal — so the warehouses it
-               shows have to come from the signal that launched it
-     supplierName  the supplier this signal is about, shown on the transfer
-               flow's contact card
+     source    { logo, name, label } — a third-party provider to credit on the card
+               footer and the drawer's meta row (see sourceMark). `label` also
+               gives the drawer the data-source layout: the mark and
+               "Data source: <name>" on one row, the chips under it
+     riskDomain  key in RISK_DOMAINS — the Semantic Visions risk domain, drawn as
+               a tag in the drawer's meta row
+     articles  [{ publisher, date, lang, severity, title, summary, topics }, …] —
+               the news a web-scraped signal was built from. The first is the
+               lead article (Source Article in the drawer, and the card's
+               Article version); all of them list in the drawer's article list
 
    The first three cards are the reference set from the Figma file — their copy
    is verbatim and should not be reworded.
@@ -181,6 +180,97 @@ const LANDING_SIGNALS = [
       doneText: 'The Supplier Health profile for Jack-of-all-Trades was reviewed on Oct 15, 2026, '
         + 'with the change from Trusted Supplier to Best in Class Supplier (65 to 88)',
     },
+  },
+  {
+    /* Semantic Visions (R48). A third-party signal from a web-scraping provider:
+       SV classifies and deduplicates news about a Coupa supplier into an event,
+       and sends it once it passes the thresholds the customer set in SV. That
+       makes this the first signal whose evidence is a set of articles, and the
+       first with a risk domain (one of SV's six: RISK_DOMAINS). Its story,
+       figures and actions are from JK's drawer frame (2026-12-08).
+
+       The card has two versions, switched from the bottom left of the landing
+       page (SV_CARD_VARIANTS): Standard is the normal card with its Navi line,
+       and Article shows the lead article and its severity in that box's place. */
+    id: 'sv-first-brands',
+    title: 'First Brands Group ordered into Chapter 7 liquidation',
+    body: 'Semantic Visions detected a bankruptcy event for First Brands Group, a supplier with '
+      + '$17.8M in annual spend. A judge rejected its Chapter 11 plan on Sep 4, 2026. 6 articles '
+      + 'reported it in the last 14 days.',
+    /* JK's card frame says $12.5M in annual spend and the drawer frame says $17.8M.
+       Both use the drawer's figure so the card and drawer agree. */
+    cardBody: 'Bankruptcy event detected for a supplier with $17.8M in annual spend. '
+      + 'Estimated $2.4M at risk.',
+    navi: 'Navi suggests creating a CSO event to qualify alternate suppliers before the liquidation stops supply.',
+    status: 'New', ago: '3h ago', cta: 'Create CSO Event',
+    by: 'Jason Wills', at: 'Oct 15, 2026 2:40 PM', triggered: 'Oct 15, 2026 11:40 AM',
+    source: { logo: 'assets/semantic-visions-logo.svg', name: 'Semantic Visions', label: true },
+    riskDomain: 'financial',
+    supplierName: 'First Brands Group',
+    /* What SV sends as evidence: each article stays in its original language,
+       and SV adds a summary and a severity read off the coverage. The first one
+       is the lead article, shown in full; all six list in the article drawer.
+       None has a URL yet, so the article view embeds a stand-in. */
+    articles: [
+      { publisher: 'wfiwradio.com', date: 'Sep 4, 2026', lang: 'EN', severity: 'very-negative',
+        title: 'Judge rejects First Brands bankruptcy plan',
+        summary: 'A judge rejected the company’s Chapter 11 plan and ordered Chapter 7 liquidation '
+          + 'after scrapping a litigation-funded repayment scheme. Summary by Semantic Visions.',
+        topics: ['Bankruptcies', 'Corporate lawsuits'] },
+      { publisher: 'truckpartsandservice.com', date: 'Sep 4, 2026', lang: 'EN', severity: 'very-negative',
+        title: 'First Brands Group to liquidate after court rejects reorganization' },
+      { publisher: 'insolvencyguardian.com.au', date: 'Sep 5, 2026', lang: 'EN', severity: 'very-negative',
+        title: 'Auto parts maker First Brands converted to Chapter 7' },
+      { publisher: 'autoteile-markt.de', date: 'Sep 5, 2026', lang: 'DE', severity: 'negative',
+        title: 'First Brands: Gericht ordnet Liquidation an' },
+      { publisher: 'restructuring-daily.com', date: 'Sep 8, 2026', lang: 'EN', severity: 'negative',
+        title: 'Creditors weigh recovery as First Brands heads to liquidation' },
+      { publisher: 'info-auto.fr', date: 'Sep 12, 2026', lang: 'FR', severity: 'negative',
+        title: 'First Brands Group : les fournisseurs face à la liquidation' },
+    ],
+    impacts: [
+      ['It will put supply from First Brands Group at risk',
+        'A Chapter 7 liquidation winds the business down, so open orders may not be fulfilled and contracted supply may stop'],
+      ['It will leave open spend exposed to a failing supplier',
+        'Prepayments and unpaid invoices against First Brands Group may not be recovered once its assets are liquidated'],
+    ],
+    exposure: {
+      title: 'Supplier Exposure',
+      text: 'This supplier affects 2 Active Contracts, 14 Purchase Orders and 31 Invoices.',
+      /* The first stat is the headline figure, so it takes the warning tint. */
+      lead: 'warn',
+      stats: [['Estimated Spend at Risk', '$2.4M'], ['Open PO Spend', '$1.9M'],
+        ['Unpaid Invoices', '$0.5M']],
+    },
+    /* Actions from JK's drawer frame. None opens a form in this prototype, so
+       each is taken in place, the way an action with no overlay is. */
+    actions: [
+      {
+        id: 'cso-event', pick: true,
+        title: 'Create a CSO Event',
+        text: 'Navi suggests qualifying alternate suppliers for the categories First Brands Group '
+          + 'covers, so open demand has somewhere to go if the liquidation stops supply.',
+        cta: 'Create CSO Event',
+        doneTitle: 'CSO event was created on Oct 15, 2026',
+        doneText: 'A CSO event to qualify alternate suppliers for the categories First Brands Group covers was created on Oct 15, 2026',
+      },
+      {
+        id: 'risk-assessment',
+        title: 'Start a Supplier Risk Assessment',
+        text: 'Reassess the supplier and record the bankruptcy in its risk profile.',
+        cta: 'Start Assessment',
+        doneTitle: 'Supplier risk assessment was started on Oct 15, 2026',
+        doneText: 'A risk assessment for First Brands Group was started on Oct 15, 2026, with the bankruptcy recorded in its risk profile',
+      },
+      {
+        id: 'review-pos',
+        title: 'Review Open POs and Payment Terms',
+        text: 'Hold prepayments and check the 14 open purchase orders.',
+        cta: 'View POs',
+        doneTitle: 'Open POs and payment terms were reviewed on Oct 15, 2026',
+        doneText: 'The 14 open purchase orders with First Brands Group and their payment terms were reviewed on Oct 15, 2026',
+      },
+    ],
   },
   {
     /* The combined signal (Combined Opportunities, epic CD-619124; see
@@ -1905,7 +1995,7 @@ function communityMark(s) {
     is the "Linked data" pair the PM review (R48) settled on. */
 const DATA_SOURCE_ICON = { both: 'dataset_linked', aic: 'dataset' };
 const DATA_SOURCE_LABEL = { coupa: 'Coupa', aic: 'AIC', both: 'Coupa + AIC' };
-/* The signal the data-source state switch drives (see syncDsSwitch). */
+/* The signal the data-source variant toggle drives (see syncVariants). */
 const DS_SIGNAL = 'off-contract-it-hardware-na';
 
 /** The mark itself; empty for Coupa alone. */
@@ -1923,6 +2013,58 @@ function dataSourceMark(s, withText) {
     dataSourceGlyph(src)}</span>${withText ? `<span class="ds-text">${esc(label)}</span>` : ''}`;
 }
 
+/* --- Semantic Visions: risk domains, severity, card versions -------------
+   SV groups its ~460 event types into six risk domains (BRD, 2026-12-08). A
+   signal carries one of them as a tag. `events` and `covers` are SV's own
+   figures, kept here so the vocabulary carries its definition. */
+const RISK_DOMAINS = {
+  operational: { label: 'Operational', events: 134, covers: 'Operations, supply chains, safety and business developments' },
+  financial: { label: 'Financial', events: 40, covers: 'Credit, equity, markets and financial performance' },
+  cyber: { label: 'Cyber', events: 29, covers: 'Cyber threats, incidents and vulnerabilities' },
+  compliance: { label: 'Compliance', events: 71, covers: 'Legal proceedings, governance, sanctions and compliance' },
+  esg: { label: 'ESG', events: 133, covers: 'Environmental, social and governance developments' },
+  regional: { label: 'Regional', events: 53, covers: 'Political, economic, security and natural events' },
+};
+const RISK_DOMAIN_ORDER = ['financial', 'compliance', 'operational', 'esg', 'regional', 'cyber'];
+
+/* An article's severity, as SV reads it off the coverage. */
+const SEVERITY_LABEL = { 'very-negative': 'Very negative', negative: 'Negative', neutral: 'Neutral', positive: 'Positive' };
+
+/** The risk-domain tag. Empty for a signal without one. */
+function domainChip(s) {
+  const d = s && RISK_DOMAINS[s.riskDomain];
+  if (!d) return '';
+  return `<span class="domain-chip domain-chip--${s.riskDomain}" title="${esc(`${d.label} risk: ${d.covers}`)}">${esc(d.label)}</span>`;
+}
+
+function severityChip(sev) {
+  if (!SEVERITY_LABEL[sev]) return '';
+  return `<span class="sev-chip sev-chip--${sev}">${esc(SEVERITY_LABEL[sev])}</span>`;
+}
+
+/** A publisher's mark: its initial on a dark tile, since SV sends no logo. */
+const publisherMark = (p) => `<span class="pub-mark" aria-hidden="true">${esc(String(p).charAt(0).toUpperCase())}</span>`;
+
+/* The SV card's two versions, a prototype control for comparing them: Standard
+   is the normal card, and Article shows the lead article and its severity in
+   place of the Navi recommendation. Only the card changes; the drawer is the
+   same in both. */
+const SV_CARD_VARIANTS = { standard: 'Standard', article: 'Article' };
+const SV_SIGNAL = 'sv-first-brands';
+let svCardCurrent = 'standard';
+
+/** The card's lead-article box, in the Navi box's place. */
+function articleBox(s) {
+  const a = s.articles && s.articles[0];
+  if (!a) return '';
+  return `<div class="art-box">
+    <div class="art-box__meta">${publisherMark(a.publisher)}<span class="art-box__pub">${esc(a.publisher)}</span>
+      <span class="art-box__date">${esc(a.date)}</span><span class="lang-badge">${esc(a.lang)}</span>
+      <span class="spacer"></span>${severityChip(a.severity)}</div>
+    <b class="art-box__title" title="${esc(a.title)}">${esc(a.title)}</b>
+  </div>`;
+}
+
 /* --- signal card (Signal-Card-46, node 37:25109) -------------------------
    Renders one card from its authored copy plus its live state. The four Figma
    variants (New / Viewed / Completed / Hover) are a status class plus a CSS
@@ -1933,7 +2075,10 @@ function signalCard(s) {
   const key = String(st.status).toLowerCase();
   /* Once the action is taken the Navi recommendation is replaced by the
      `Last Updated by:` line — the "Action taken" column of the R46 flow. */
-  const showNavi = !!s.navi && !st.actionTaken;
+  /* The SV card's Article version puts the lead article where the Navi box
+     goes, and gives way to the `Last Updated by:` line the same way. */
+  const showArticle = s.id === SV_SIGNAL && svCardCurrent === 'article' && !st.actionTaken;
+  const showNavi = !!s.navi && !st.actionTaken && !showArticle;
   const meta = metaLine(s);
   const showMeta = !!meta && st.actionTaken;
 
@@ -1956,6 +2101,7 @@ function signalCard(s) {
     </div>
     ${showNavi ? `<div class="navi-box">${mi('auto_awesome', 'mi--sm')}
       <span>${esc(s.navi)}${relatedLine(s)}</span></div>` : ''}
+    ${showArticle ? articleBox(s) : ''}
     ${showMeta ? `<div class="signal-card__meta">${esc(meta)}</div>` : ''}
     <div class="signal-card__foot">
       <div class="signal-card__foot-meta">
@@ -6680,13 +6826,48 @@ function sdHeadBlock(s, st, title) {
          The drawer has the width the card does not, so nothing here has to give
          way for it — see sourceMark. communityMark is its counterpart. A
          combined signal gives its data source the row, with the status chip
-         and time on the row below. -->
+         and time on the row below, and so does a named provider (source.label):
+         its mark and "Data source: <provider>" on top, the risk domain, status
+         chip and time under it. -->
     ${dataSourceMark(s, true) ? `<div class="sd-meta">${sourceMark(s)}${communityMark(s)}${dataSourceMark(s, true)}</div>
     <div class="sd-meta">${statusChip(st.status)}<span class="ago">${esc(s.ago)}</span></div>`
-    : `<div class="sd-meta">${sourceMark(s)}${communityMark(s)}${statusChip(st.status)}
+    : s.source && s.source.label ? `<div class="sd-meta">${sourceMark(s)}<span class="ds-text">Data source: ${esc(s.source.name)}</span></div>
+    <div class="sd-meta">${domainChip(s)}${statusChip(st.status)}<span class="ago">${esc(s.ago)}</span></div>`
+    : `<div class="sd-meta">${sourceMark(s)}${communityMark(s)}${domainChip(s)}${statusChip(st.status)}
       <span class="ago">${esc(s.ago)}</span></div>`}
   </div>`;
 }
+
+/** Source Article: the lead article's summary, then the count of every article
+    that reported the event. The count opens the article list in the drawer
+    (sd-sv-articles), and Read article opens the article itself there
+    (sd-sv-article). Each article stays in its original language. */
+function sourceArticleBlock(s) {
+  const arts = s.articles || [];
+  if (!arts.length) return '';
+  const a = arts[0];
+  return `<div class="sd-block sd-block--art">
+    <div class="sd-block__head" data-act="collapse">${mi('article', 'mi--lg mi--lightblue')}
+      Source Article :<span class="spacer"></span>
+      <span class="sd-chev">${mi('expand_less', 'mi--lg')}</span></div>
+    <div class="sd-block__body">
+    <div class="sd-art__card">
+      ${articleMeta(a)}
+      <b class="sd-art__title">${esc(a.title)}</b>
+      ${a.summary ? `<p class="sd-art__sum">${esc(a.summary)}</p>` : ''}
+      <div class="sd-art__foot">${(a.topics || []).map((t, i) => `<span class="topic-chip topic-chip--${i % 2 ? 'b' : 'a'}">${esc(t)}</span>`).join('')}
+        <span class="spacer"></span>${btn('Read article', { kind: 'outline', sm: true, icon: 'open_in_new', act: 'sv-article', arg: '0' })}</div>
+    </div>
+    <button class="sd-art__count" data-act="sv-articles">${mi('library_books', 'mi--sm')}
+      <span><b>${arts.length} articles</b> reported this event</span><span class="spacer"></span>${mi('chevron_right', 'mi--sm')}</button>
+    </div>
+  </div>`;
+}
+
+/** An article's source line: publisher, date, language and severity. */
+const articleMeta = (a) => `<div class="art-box__meta">${publisherMark(a.publisher)}<span class="art-box__pub">${esc(a.publisher)}</span>
+  <span class="art-box__date">${esc(a.date)}</span><span class="lang-badge">${esc(a.lang)}</span>
+  <span class="spacer"></span>${severityChip(a.severity)}</div>`;
 
 /** Impacts (n) — the Pumpkin-bordered block, `Card-Impact` rows inside.
     `extra` is appended inside the block's body, so anything that quantifies the
@@ -6718,7 +6899,8 @@ function exposureBlock(ex) {
      KPI layout below; a block of plain pairs keeps the quiet label-over-value
      cards nothing else here needs. */
   if (stats.some((st) => st[2])) return exposureKpiBlock(ex);
-  const stat = ([l, v]) => `<div class="sd-stat">
+  /* `lead: 'warn'` tints the first stat, when it is the headline figure. */
+  const stat = ([l, v], i) => `<div class="sd-stat${i === 0 && ex.lead === 'warn' ? ' sd-stat--warn' : ''}">
     <span>${esc(l)}</span>
     <div class="sd-stat__row"><b>${esc(v)}</b></div>
   </div>`;
@@ -7008,6 +7190,7 @@ function genericSignalDrawer(id) {
       ${relatedBackBar(id)}
       ${sdHeadBlock(s, st)}
       ${seriesBlock(s.series)}
+      ${sourceArticleBlock(s)}
       ${impactsSection(s.impacts, donutBlock(s.mix) + exposureBlock(s.exposure))}
       ${actionsSection(s, st)}
       ${relatedSection(s)}`,
@@ -7104,46 +7287,138 @@ OVERLAYS['sd-ccs-strategies'] = () => {
   };
 };
 
-/* The data-source state switch: a prototype control at the bottom left, to
-   show the PM what each source does to the Combined Opportunities signal's
-   card, drawer and Opportunities lines. It is there only while that signal's
-   drawer is open (R48). */
-function syncDsSwitch() {
+/* --- Prototype variants ---------------------------------------------------
+   One prototype control at the bottom left that holds every signal's variant
+   toggle, there to compare versions with the PM and not to be developed. On the
+   landing page with no drawer open it lists all of them. With a signal's drawer
+   (or one of its sub-drawers) open, it holds only that signal's toggle, as each
+   signal's own switch used to. It sits above a published version's badge. */
+const VARIANT_GROUPS = [
+  { signal: 'off-contract-ccs', label: 'Strategy version', overlays: ['sd-ccs-strategies'],
+    options: () => OCCS_ORDER.map((k) => ({ k, label: OCCS_VERSIONS[k].label, on: k === occsCurrent, act: 'occs-version' })) },
+  { signal: SV_SIGNAL, label: 'Card type', overlays: ['sd-sv-articles', 'sd-sv-article'],
+    options: () => Object.keys(SV_CARD_VARIANTS).map((k) => ({ k, label: SV_CARD_VARIANTS[k], on: k === svCardCurrent, act: 'sv-card' })) },
+  { signal: DS_SIGNAL, label: 'Data source',
+    options: () => Object.keys(DATA_SOURCE_LABEL).map((k) => ({ k, label: DATA_SOURCE_LABEL[k],
+      on: k === (signalById(DS_SIGNAL) || {}).dataSource, act: 'ds-state',
+      glyph: dataSourceGlyph(k) || '<span class="ds-mark ds-mark--none" aria-hidden="true"></span>' })) },
+];
+
+function syncVariants() {
   const top = overlayStack[overlayStack.length - 1];
-  const ds = signalById(DS_SIGNAL);
-  const on = !!top && !!ds && top.id === signalOverlayId(ds);
-  let el = document.getElementById('ds-switch');
-  if (!on) { if (el) el.remove(); return; }
+  const groups = VARIANT_GROUPS.filter((g) => {
+    const s = signalById(g.signal);
+    if (!s) return false;
+    if (!top) return currentRoute === 'landing';
+    return top.id === signalOverlayId(s) || (g.overlays || []).includes(top.id);
+  });
+  let el = document.getElementById('proto-variants');
+  if (!groups.length) { if (el) el.remove(); return; }
   if (!el) {
     el = document.createElement('div');
-    el.id = 'ds-switch';
+    el.id = 'proto-variants';
     el.setAttribute('role', 'group');
-    el.setAttribute('aria-label', 'Data source');
+    el.setAttribute('aria-label', 'Prototype variants');
     document.body.appendChild(el);
   }
-  const cur = (signalById(DS_SIGNAL) || {}).dataSource;
-  el.innerHTML = `<span>Data source</span>${Object.keys(DATA_SOURCE_LABEL).map((k) => `<button class="${k === cur ? 'is-on' : ''}"
-    data-act="ds-state" data-arg="${k}" aria-pressed="${k === cur}">${
-    dataSourceGlyph(k) || '<span class="ds-mark ds-mark--none" aria-hidden="true"></span>'}<span>${esc(DATA_SOURCE_LABEL[k])}</span></button>`).join('')}`;
+  /* Numbered by the signal's place in the authored rail, as the demo refers
+     to them ("signal 1", "signal 3"). */
+  const num = (id) => LANDING_SIGNALS.findIndex((x) => x.id === id) + 1;
+  el.innerHTML = `<div class="pv__head"><b>Prototype variants</b><span>Not to be developed</span></div>
+    ${groups.map((g) => `<div class="pv__row"><span class="pv__label">Signal ${num(g.signal)} · ${esc(g.label)}</span>
+      <div class="pv__opts">${g.options().map((o) => `<button class="${o.on ? 'is-on' : ''}${o.glyph ? ' has-glyph' : ''}"
+        data-act="${o.act}" data-arg="${o.k}" aria-pressed="${o.on}">${o.glyph || ''}<span>${esc(o.label)}</span></button>`).join('')}</div></div>`).join('')}`;
 }
 
-/* The version switch: a prototype control at the bottom left, there only
-   while this signal's drawer (or its strategy list) is open. */
-function syncOccsSwitch() {
-  const top = overlayStack[overlayStack.length - 1];
-  const on = !!top && (top.id === 'sd:off-contract-ccs' || top.id === 'sd-ccs-strategies');
-  let el = document.getElementById('occs-switch');
-  if (!on) { if (el) el.remove(); return; }
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'occs-switch';
-    el.setAttribute('role', 'group');
-    el.setAttribute('aria-label', 'Signal version');
-    document.body.appendChild(el);
-  }
-  el.innerHTML = `<span>Version</span>${OCCS_ORDER.map((k) => `<button class="${k === occsCurrent ? 'is-on' : ''}"
-    data-act="occs-version" data-arg="${k}" aria-pressed="${k === occsCurrent}">${esc(OCCS_VERSIONS[k].label)}</button>`).join('')}`;
+/* --- Semantic Visions: the article list and the article -------------------
+   Source Article's count turns the drawer to every article that reported the
+   event, the way Related Signals opens another signal in place; an article
+   opens in the drawer too, embedded. View Signal turns it back. */
+let svArticleIdx = 0;
+
+/** The bar at the top of both drawers. It always leads back to the signal:
+    the article view pages between articles itself, so it needs no way back
+    to the list. */
+function svBackBar(s, one) {
+  return `<div class="sd-related-back">${mi('article', 'mi--sm mi--lightblue')}
+    <span>${one ? 'Article for' : 'Articles for'} <b>${esc(s.title)}</b></span><span class="spacer"></span>
+    ${btn('View Signal', { kind: 'outline-secondary', sm: true, act: 'swap', arg: signalOverlayId(s) })}</div>`;
 }
+
+/** Clarity Pagination (CuiPagination, rounded outlined): one page per
+    article, with previous and next. Shown only when there is more than one. */
+function articlePager(n, cur) {
+  if (n < 2) return '';
+  const page = (i) => `<button class="cpg__page" data-act="sv-article" data-arg="${i}"
+    ${i === cur ? 'aria-current="page"' : ''} aria-label="Article ${i + 1}">${i + 1}</button>`;
+  const step = (i, icon, label) => (i < 0 || i >= n
+    ? `<button class="cpg__page cpg__step" disabled aria-label="${label}">${mi(icon, 'mi--sm')}</button>`
+    : `<button class="cpg__page cpg__step" data-act="sv-article" data-arg="${i}" aria-label="${label}">${mi(icon, 'mi--sm')}</button>`);
+  return `<nav class="cpg" aria-label="Articles">
+    <span class="cpg__count">Article ${cur + 1} of ${n}</span>
+    <div class="cpg__pages">${step(cur - 1, 'chevron_left', 'Previous article')}
+      ${Array.from({ length: n }, (_, i) => page(i)).join('')}
+      ${step(cur + 1, 'chevron_right', 'Next article')}</div>
+  </nav>`;
+}
+
+OVERLAYS['sd-sv-articles'] = () => {
+  const s = signalById(SV_SIGNAL);
+  const st = sig(s);
+  const arts = s.articles || [];
+  return {
+    kind: 'drawer', width: 720,
+    head: sdHead(),
+    body: `
+      ${svBackBar(s, false)}
+      <div class="sd-art__list">
+        <div class="sd-art__list-head">Articles (${arts.length})<span class="spacer"></span>
+          <span class="muted">Shown in their original language</span></div>
+        ${arts.map((a, i) => `<button class="sd-art__row" data-act="sv-article" data-arg="${i}"
+          aria-label="Open ${esc(a.title)}">
+          ${articleMeta(a)}
+          <span class="sd-art__row-line"><b class="sd-art__row-title">${esc(a.title)}</b>${mi('chevron_right', 'mi--sm')}</span>
+        </button>`).join('')}
+      </div>`,
+    foot: sdFoot(s, st),
+  };
+};
+
+/** The article embed. SV is to supply an embeddable URL per article; none of
+    the demo articles has one, so the frame shows a stand-in page instead. */
+function articleFrame(a) {
+  if (a.url) return `<iframe class="sd-art__frame" src="${esc(a.url)}" title="${esc(a.title)}"></iframe>`;
+  const page = `<!doctype html><html><head><meta charset="utf-8"><style>
+    body{font-family:Georgia,serif;margin:0;padding:32px 40px;color:#1b1f28;line-height:1.6}
+    .pub{font:600 12px/1.4 Arial,sans-serif;color:#607590;text-transform:uppercase;letter-spacing:.06em}
+    h1{font-size:26px;line-height:1.25;margin:8px 0 16px}
+    .ph{margin-top:24px;padding:16px;border:1px dashed #9aa7b6;border-radius:8px;font:13px/1.5 Arial,sans-serif;color:#455468}
+    </style></head><body><div class="pub">${esc(a.publisher)} · ${esc(a.date)}</div>
+    <h1>${esc(a.title)}</h1>${a.summary ? `<p>${esc(a.summary)}</p>` : ''}
+    <div class="ph">Stand-in for the article embed. The source article loads here, in its original language, once Semantic Visions supplies its URL.</div>
+    </body></html>`;
+  return `<iframe class="sd-art__frame" srcdoc="${esc(page)}" title="${esc(a.title)}"></iframe>`;
+}
+
+OVERLAYS['sd-sv-article'] = () => {
+  const s = signalById(SV_SIGNAL);
+  const st = sig(s);
+  const arts = s.articles || [];
+  const a = arts[svArticleIdx] || arts[0];
+  return {
+    kind: 'drawer', width: 720,
+    head: sdHead(),
+    body: `
+      ${svBackBar(s, true)}
+      <div class="sd-art__view">
+        ${articleMeta(a)}
+        <b class="sd-art__title">${esc(a.title)}</b>
+        ${articleFrame(a)}
+        ${articlePager(arts.length, arts.indexOf(a))}
+      </div>`,
+    foot: sdFoot(s, st),
+  };
+};
 
 /* --- 37:26126 Internal Warehouse Transfer form --------------------------
    Every ASN signal shares this form, so it is built against whichever signal
@@ -9071,7 +9346,7 @@ function renderScreen() {
   autosizeAgentInputs();
   if (screen.onEnter) screen.onEnter();
   syncMailSwitch();
-  syncDsSwitch();
+  syncVariants();
 }
 
 function routeFromHash() {
@@ -9131,8 +9406,7 @@ function overlayHash() {
   const base = `#/${currentRoute}`;
   const next = top ? `${base}~${top.id}` : base;
   if (location.hash !== next) history.replaceState(null, '', next);
-  syncOccsSwitch();
-  syncDsSwitch();
+  syncVariants();
 }
 
 function overlayWidth(spec) {
@@ -9305,8 +9579,7 @@ function closeAllOverlays(immediate) {
   const bd = overlayLayer.querySelector('.backdrop');
   if (bd) { if (immediate) bd.remove(); else { bd.classList.remove('show'); setTimeout(() => bd.remove(), 200); } }
   relatedFrom = null;
-  syncOccsSwitch();
-  syncDsSwitch();
+  syncVariants();
   /* `immediate` is the router tearing overlays down before rebuilding them from
      the hash, not the user closing a drawer — routeFromHash owns the New →
      Viewed transition on that path, so leave the state machine alone. */
@@ -9409,6 +9682,28 @@ const ACTIONS = {
   swap: (arg) => swapOverlay(arg),
   close: () => closeOverlay(),
   noop: () => {},
+
+  /* --- Semantic Visions ----------------------------------------------- */
+  /** The SV card-version switch: the card redraws in the chosen version. */
+  'sv-card': (k) => {
+    if (!SV_CARD_VARIANTS[k]) return;
+    svCardCurrent = k;
+    renderScreen();
+  },
+  /** The article list, in the drawer (from Source Article's count). */
+  'sv-articles': () => {
+    if (overlayStack.length) swapOverlay('sd-sv-articles');
+    else openOverlay('sd-sv-articles');
+  },
+  /** One article, embedded in the drawer — from the list, from Read article,
+      or from the article view's own pagination. */
+  'sv-article': (i) => {
+    const s = signalById(SV_SIGNAL);
+    if (!s || !s.articles || !s.articles[+i]) return;
+    svArticleIdx = +i;
+    if (overlayStack.length) swapOverlay('sd-sv-article');
+    else openOverlay('sd-sv-article');
+  },
   'navi-tpl': () => naviTplToggle(),
 
   /* --- signal card state machine (R46) -------------------------------- */
@@ -9658,7 +9953,7 @@ const ACTIONS = {
     if (top && top.id === 'sd-ccs-strategies' && v !== 'multiple') swapOverlay('sd:off-contract-ccs');
     else refreshTopOverlay();
     renderScreen();
-    syncOccsSwitch();
+    syncVariants();
   },
   /** A category strategy, opened in Category Strategy in a new tab. */
   'occs-open-ccs': (route) => openInNewTab(SCREENS[route] ? route : OCCS_CCS_ROUTE),

@@ -4011,21 +4011,6 @@ body.is-bare .app{background:#f6f6fe}
 .sd-ccs-item__text b{font-size:14px;line-height:20px;font-weight:700}
 .sd-ccs-item__text span{font-size:12px;line-height:16px}
 .sd-ccs-item__ico{font-size:24px;color:var(--t2)}
-/* The version switch: a prototype control, so set apart with a dashed
-   outline, at the bottom left over the backdrop, above the drawer's layer. */
-#occs-switch{
-  position:fixed;left:12px;bottom:12px;z-index:85;display:flex;align-items:center;gap:2px;padding:4px;
-  border:1px dashed #9aa7b6;border-radius:100px;background:var(--s1);box-shadow:0 2px 8px rgba(0,0,0,.18);
-  font-family:var(--font-control);font-size:12px;color:var(--t2);
-}
-#occs-switch > span{padding:0 8px 0 10px;font-weight:600}
-/* The deployed versions' badge shares the corner; it steps aside meanwhile. */
-body:has(#occs-switch) .version-badge{display:none}
-#occs-switch button{padding:4px 12px;border-radius:100px;color:var(--t1);white-space:nowrap;font:inherit;font-size:12px}
-#occs-switch button:hover{background:var(--s3)}
-#occs-switch button.is-on{background:var(--primary);color:#fff}
-#occs-switch button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
-
 /* ------------------------------------------------ Supplier Health (bare)
    Coupa Suppliers' Supplier Health page for Jack-of-all-Trades, opened in a
    new tab from signal 2. Its own header, menu and sub-menu, measured from a
@@ -4342,18 +4327,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .circle-btn__badge{position:absolute;top:3px;right:4px;width:8px;height:8px;border-radius:50%;
   background:#e42a25;box-shadow:0 0 0 2px var(--s1);pointer-events:none}
 
-/* The data-source state switch, a prototype control like the CCS one. */
-#ds-switch{position:fixed;left:12px;bottom:12px;z-index:85;display:flex;align-items:center;gap:2px;padding:4px;max-width:calc(100vw - 24px);
-  overflow-x:auto;border:1px dashed #9aa7b6;border-radius:12px;background:var(--s1);box-shadow:0 2px 8px rgba(0,0,0,.18);
-  font-family:var(--font-control);font-size:12px;color:var(--t2)}
-#ds-switch > span{padding:0 8px 0 10px;font-weight:600;white-space:nowrap}
-#ds-switch button{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:10px;font:inherit;font-size:12px;
-  color:var(--t1);white-space:nowrap}
-#ds-switch button:hover{background:var(--s3)}
-#ds-switch button.is-on{background:var(--primary-subtle);outline:1.5px solid var(--primary)}
-#ds-switch button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
-/* On a published version it sits above the version badge, which stays. */
-body:has(.version-badge) #ds-switch{bottom:44px}
 
 /* Related, with nothing related: a muted dash where the chip would be. */
 .opp-rel__none{color:var(--t3,#8a94a3)}
@@ -4372,3 +4345,160 @@ body:has(.version-badge) #ds-switch{bottom:44px}
 .opp-rel-pager .opp-rel-sep{color:var(--b2)}
 .opp-rel-pages > span{color:var(--t3,#8a94a3)}
 .opp-rel-pager .opp-rel-count{color:var(--t2)}
+
+/* ------------------------------------------------ Semantic Visions (R48)
+   The first web-scraped signal: a risk-domain tag, the lead article (on the
+   card's Article version and in the drawer's Source Article block), and the
+   supplier's risk profile by domain inside Impacts. */
+
+/* Risk-domain tag: the status chip's size, tinted per domain. */
+.domain-chip{
+  display:inline-flex;align-items:center;flex:none;border-radius:var(--r-pill);
+  padding:4px 10px;font-size:var(--fs-2xs);line-height:16px;font-weight:600;
+  background:var(--neutral-subtle);color:var(--t1);
+}
+.domain-chip--financial{background:var(--green-subtle);color:var(--positive-subtle-text)}
+.domain-chip--compliance{background:var(--lightblue-subtle);color:var(--text-subtle-lightblue)}
+.domain-chip--operational{background:var(--amber-subtle);color:#8a4b00}
+.domain-chip--cyber{background:#f1e8ff;color:var(--purple-bold)}
+.domain-chip--esg{background:#e6f7e9;color:#1d6b33}
+.domain-chip--regional{background:var(--neutral-subtle);color:var(--t2)}
+
+
+/* Severity: a dot and the label, red for very negative, amber for negative. */
+.sev-chip{
+  display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;
+  padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-2xs);line-height:16px;font-weight:600;
+  background:var(--neutral-subtle);color:var(--t2);
+}
+.sev-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.sev-chip--very-negative{background:var(--red-subtle);color:var(--red-bold)}
+.sev-chip--negative{background:var(--amber-subtle);color:#a35f00}
+.sev-chip--positive{background:var(--green-subtle);color:var(--positive-subtle-text)}
+
+.pub-mark{
+  width:20px;height:20px;flex:none;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--primary-active);color:#fff;font-size:11px;font-weight:800;
+}
+.lang-badge{
+  flex:none;padding:0 4px;border-radius:4px;background:var(--neutral-subtle);
+  font-size:10px;line-height:16px;font-weight:700;color:var(--t2);
+}
+
+/* The card's Article version: the lead article where the Navi box sits, the
+   same 6·10 padding and radius, on a quiet tray rather than the AI gradient —
+   it is evidence, not a recommendation. Two lines, so the card keeps its 230px. */
+.art-box{
+  display:flex;flex-direction:column;gap:var(--sp-2xs);flex:none;
+  background:var(--s3);border:1px solid var(--b2);border-radius:var(--r-2xs);
+  padding:var(--sp-xs) var(--sp-md);
+}
+.art-box__meta{display:flex;align-items:center;gap:var(--sp-xs);min-width:0;font-size:var(--fs-2xs);line-height:16px;color:var(--t2)}
+.art-box__meta .spacer{flex:1}
+.art-box__pub{font-weight:600;color:var(--t1);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art-box__date{flex:none;white-space:nowrap}
+.art-box__title{
+  font-size:var(--fs-sm);line-height:20px;font-weight:700;color:var(--t1);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* Source Article: its own drawer section, like Impacts and Actions, on the
+   neutral hairline (Impacts has the warning one, Actions the AI one). */
+.sd-block--art .sd-block__body{gap:var(--sp-md)}
+.sd-art__card{
+  display:flex;flex-direction:column;gap:var(--sp-sm);
+  background:var(--s1);border:1.25px solid var(--s1-border);border-radius:var(--r-md);
+  padding:var(--sp-lg) var(--sp-2xl);box-shadow:var(--shadow1);
+}
+.sd-art__title{font-size:var(--fs-md);line-height:24px;font-weight:700;color:var(--t1)}
+.sd-art__sum{margin:0;font-size:var(--fs-sm);line-height:20px;color:var(--t2)}
+.sd-art__foot{display:flex;align-items:center;gap:var(--sp-xs);flex-wrap:wrap}
+.sd-art__foot .spacer{flex:1}
+.topic-chip{padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-2xs);line-height:16px;font-weight:600}
+.topic-chip--a{background:var(--green-subtle);color:var(--positive-subtle-text)}
+.topic-chip--b{background:var(--amber-subtle);color:#8a4b00}
+
+/* The headline exposure figure, tinted as a warning. */
+.sd-stat--warn{background:var(--amber-subtle);border-color:var(--amber-border)}
+.sd-stat--warn b{color:#a35f00}
+
+
+/* The count under the lead article: every article that reported the event,
+   opening the article list in the drawer. */
+.sd-art__count{
+  display:flex;align-items:center;gap:var(--sp-sm);width:100%;text-align:left;
+  padding:var(--sp-sm) var(--sp-lg);border:1px solid var(--b2);border-radius:var(--r-xs);background:var(--s1);
+  font-size:var(--fs-sm);line-height:20px;color:var(--t2);transition:background .12s,border-color .12s;
+}
+.sd-art__count b{color:var(--text-link)}
+.sd-art__count .spacer{flex:1}
+.sd-art__count .mi{color:var(--t3)}
+.sd-art__count:hover{background:var(--primary-subtle);border-color:var(--primary-border-transparent)}
+
+/* The article list drawer: one row per article, each opening the article. */
+.sd-art__list{display:flex;flex-direction:column;border:1px solid var(--b2);border-radius:var(--r-md);background:var(--s1);overflow:hidden}
+.sd-art__list-head{
+  display:flex;align-items:center;gap:var(--sp-sm);padding:var(--sp-md) var(--sp-lg);border-bottom:1px solid var(--b2);
+  font-size:var(--fs-md);font-weight:700;color:var(--t1);
+}
+.sd-art__list-head .spacer{flex:1}
+.sd-art__list-head .muted{font-size:var(--fs-2xs);font-weight:400}
+.sd-art__row{
+  display:flex;flex-direction:column;gap:var(--sp-xs);width:100%;text-align:left;
+  padding:var(--sp-md) var(--sp-lg);background:none;transition:background .12s;
+}
+.sd-art__row + .sd-art__row{border-top:1px solid var(--b2)}
+.sd-art__row:hover{background:var(--s3)}
+.sd-art__row-line{display:flex;align-items:center;gap:var(--sp-sm)}
+.sd-art__row-line .mi{margin-left:auto;color:var(--t3)}
+.sd-art__row-title{font-size:var(--fs-sm);line-height:20px;font-weight:600;color:var(--t1)}
+
+/* One article, embedded in the drawer. */
+.sd-art__view{display:flex;flex-direction:column;gap:var(--sp-sm)}
+.sd-art__frame{
+  width:100%;height:calc(100vh - 380px);min-height:320px;border:1px solid var(--b2);
+  border-radius:var(--r-md);background:var(--s1);
+}
+
+/* Prototype variants: every signal's variant toggle in one dashed panel at the
+   bottom left, marked as not to be developed. Above a published version's
+   badge, which stays visible. */
+#proto-variants{
+  position:fixed;left:12px;bottom:12px;z-index:85;display:flex;flex-direction:column;gap:6px;
+  padding:8px 10px;max-width:calc(100vw - 24px);
+  border:1.5px dashed #9aa7b6;border-radius:12px;background:var(--s1);box-shadow:0 2px 8px rgba(0,0,0,.18);
+  font-family:var(--font-control);font-size:12px;color:var(--t2);
+}
+body:has(.version-badge) #proto-variants{bottom:44px}
+.pv__head{display:flex;align-items:baseline;gap:8px;padding:0 2px}
+.pv__head b{color:var(--t1);font-weight:700}
+.pv__head span{font-size:11px;color:var(--t3);font-style:italic}
+.pv__row{display:flex;align-items:center;gap:8px}
+.pv__label{flex:none;width:150px;font-weight:600;white-space:nowrap}
+.pv__opts{display:flex;align-items:center;gap:2px;overflow-x:auto}
+.pv__opts button{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:100px;
+  font:inherit;font-size:12px;color:var(--t1);white-space:nowrap;
+}
+.pv__opts button.has-glyph{padding:2px 10px 2px 2px;border-radius:10px}
+.pv__opts button:hover{background:var(--s3)}
+.pv__opts button.is-on{background:var(--primary);color:#fff}
+.pv__opts button.has-glyph.is-on{background:var(--primary-subtle);color:var(--t1);outline:1.5px solid var(--primary)}
+.pv__opts button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+
+/* Clarity Pagination (Kit `.cui-pagination`, rounded outlined), at the foot of
+   the article view: 36px pages at radius 8 on the b2 hairline, the current one
+   in selected-subtle with the primary-subtle border. Values from the Clarity
+   tokens; this page keeps its own variables, so they are written as values. */
+.cpg{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2xl);padding:var(--sp-xs) 6px 0}
+.cpg__count{font-size:var(--fs-sm);line-height:20px;color:#677d98}
+.cpg__pages{display:flex;align-items:center;gap:6px}
+.cpg__page{
+  display:grid;place-items:center;box-sizing:border-box;min-width:36px;height:36px;padding:0 6px;
+  border:1px solid var(--b2);border-radius:8px;background:var(--s1);color:var(--t2);cursor:pointer;
+  font:inherit;font-size:var(--fs-2xs);line-height:16px;
+}
+.cpg__page:hover{background:#f5f7fa}
+.cpg__page[aria-current="page"]{background:#f3f8fe;border-color:#0971f1;color:var(--text-link)}
+.cpg__page:focus-visible{outline:2px solid #0971f1;outline-offset:2px}
+.cpg__page:disabled{cursor:default;color:#677d98;opacity:.5;background:var(--s1)}
