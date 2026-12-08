@@ -1,0 +1,8 @@
+<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- Semantic Visions mark, redrawn from the logo JK supplied (2026-12-08): a purple dot over a
+     yellow pill and a green dot, on the same white 28px plate as the other provider marks. -->
+<rect width="28" height="28" rx="4" fill="#fff"/>
+<rect x="4" y="13.5" width="13" height="10" rx="5" fill="#FFC62B"/>
+<circle cx="18.5" cy="8.5" r="4.5" fill="#7B4DFF"/>
+<circle cx="18.5" cy="18.5" r="5" fill="#2FD27E"/>
+</svg>
