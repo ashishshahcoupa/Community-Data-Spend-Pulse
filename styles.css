@@ -267,7 +267,9 @@ svg{display:block;flex:none}
 /* Chip / Size=Small — radius 100, 4px padding, 12/16 Regular */
 .status{
   display:inline-flex;align-items:center;gap:var(--sp-xs);border-radius:var(--r-pill);
-  padding:4px 10px;font-size:var(--fs-2xs);line-height:16px;
+  /* Clarity Chip, small: a 3px inset plus the label's 0·6, so 24px tall —
+     the same box as the risk-domain chip (.cchip) beside it in the drawer. */
+  padding:3px 9px;font-size:var(--fs-2xs);line-height:16px;
   border:1px solid var(--neutral-border);background:var(--neutral-subtle);color:var(--t1);
 }
 .status--new{background:var(--lightblue-subtle);border-color:var(--lightblue-border)}
@@ -4348,42 +4350,25 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 
 /* ------------------------------------------------ Semantic Visions (R48)
    The first web-scraped signal: a risk-domain tag, the lead article (on the
-   card's Article version and in the drawer's Source Article block), and the
-   supplier's risk profile by domain inside Impacts. */
+   card's Article version and in the drawer's Source Article section), the
+   article list and the article view. Chips, the card and the list follow the
+   Clarity Kit (~/Clarity Kit/css/cui.css). This page has its own variables, not
+   the --cui- tokens, so a token with no page variable is written as its value
+   with the token named beside it. */
 
-/* Risk-domain tag: the status chip's size, tinted per domain. */
-.domain-chip{
-  display:inline-flex;align-items:center;flex:none;border-radius:var(--r-pill);
-  padding:4px 10px;font-size:var(--fs-2xs);line-height:16px;font-weight:600;
-  background:var(--neutral-subtle);color:var(--t1);
+/* Clarity Chip, small, outlined (.cui-chip--small.cui-chip--outlined): 3px
+   inset, 0·6 label, 12/16, a 1px line, pill radius. Default is neutralSubtle;
+   primary is primarySubtle. The label is always t1. */
+.cchip{
+  display:inline-flex;align-items:center;box-sizing:border-box;flex:none;vertical-align:middle;
+  padding:3px;border:1px solid var(--neutral-border);border-radius:var(--r-pill);
+  background:var(--neutral-subtle);color:var(--t1);white-space:nowrap;
 }
-.domain-chip--financial{background:var(--green-subtle);color:var(--positive-subtle-text)}
-.domain-chip--compliance{background:var(--lightblue-subtle);color:var(--text-subtle-lightblue)}
-.domain-chip--operational{background:var(--amber-subtle);color:#8a4b00}
-.domain-chip--cyber{background:#f1e8ff;color:var(--purple-bold)}
-.domain-chip--esg{background:#e6f7e9;color:#1d6b33}
-.domain-chip--regional{background:var(--neutral-subtle);color:var(--t2)}
+.cchip__label{padding:0 6px;font-size:var(--fs-2xs);line-height:16px}
+.cchip--primary{background:var(--primary-subtle);border-color:#0971f1} /* --cui-color-primarySubtle-border-rest */
+/* outlinedNoFill: no surface, the b2 line. */
+.cchip--nofill{background:transparent;border-color:var(--b2)}
 
-
-/* Severity: a dot and the label, red for very negative, amber for negative. */
-.sev-chip{
-  display:inline-flex;align-items:center;gap:6px;flex:none;white-space:nowrap;
-  padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-2xs);line-height:16px;font-weight:600;
-  background:var(--neutral-subtle);color:var(--t2);
-}
-.sev-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.sev-chip--very-negative{background:var(--red-subtle);color:var(--red-bold)}
-.sev-chip--negative{background:var(--amber-subtle);color:#a35f00}
-.sev-chip--positive{background:var(--green-subtle);color:var(--positive-subtle-text)}
-
-.pub-mark{
-  width:20px;height:20px;flex:none;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;
-  background:var(--primary-active);color:#fff;font-size:11px;font-weight:800;
-}
-.lang-badge{
-  flex:none;padding:0 4px;border-radius:4px;background:var(--neutral-subtle);
-  font-size:10px;line-height:16px;font-weight:700;color:var(--t2);
-}
 
 /* The card's Article version: the lead article where the Navi box sits, the
    same 6·10 padding and radius, on a quiet tray rather than the AI gradient —
@@ -4393,72 +4378,82 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   background:var(--s3);border:1px solid var(--b2);border-radius:var(--r-2xs);
   padding:var(--sp-xs) var(--sp-md);
 }
-.art-box__meta{display:flex;align-items:center;gap:var(--sp-xs);min-width:0;font-size:var(--fs-2xs);line-height:16px;color:var(--t2)}
-.art-box__meta .spacer{flex:1}
-.art-box__pub{font-weight:600;color:var(--t1);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.art-box__date{flex:none;white-space:nowrap}
-.art-box__title{
-  font-size:var(--fs-sm);line-height:20px;font-weight:700;color:var(--t1);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
+.art-box__title,.art-box__byline,.art-box__brief{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.art-box__title{font-size:var(--fs-sm);line-height:20px;font-weight:700;color:var(--t1)}
+.art-box__byline{font-size:var(--fs-2xs);line-height:16px;color:var(--t2)}
+.art-box__brief{font-size:var(--fs-2xs);line-height:16px;color:var(--t1)}
 
 /* Source Article: its own drawer section, like Impacts and Actions, on the
-   neutral hairline (Impacts has the warning one, Actions the AI one). */
-.sd-block--art .sd-block__body{gap:var(--sp-md)}
-.sd-art__card{
-  display:flex;flex-direction:column;gap:var(--sp-sm);
-  background:var(--s1);border:1.25px solid var(--s1-border);border-radius:var(--r-md);
-  padding:var(--sp-lg) var(--sp-2xl);box-shadow:var(--shadow1);
-}
-.sd-art__title{font-size:var(--fs-md);line-height:24px;font-weight:700;color:var(--t1)}
-.sd-art__sum{margin:0;font-size:var(--fs-sm);line-height:20px;color:var(--t2)}
-.sd-art__foot{display:flex;align-items:center;gap:var(--sp-xs);flex-wrap:wrap}
-.sd-art__foot .spacer{flex:1}
-.topic-chip{padding:2px 8px;border-radius:var(--r-pill);font-size:var(--fs-2xs);line-height:16px;font-weight:600}
-.topic-chip--a{background:var(--green-subtle);color:var(--positive-subtle-text)}
-.topic-chip--b{background:var(--amber-subtle);color:#8a4b00}
+   neutral hairline. View All Articles sits in the head, before the chevron. */
+.sd-block--art .sd-block__head .btn{font-weight:600}
 
-/* The headline exposure figure, tinted as a warning. */
-.sd-stat--warn{background:var(--amber-subtle);border-color:var(--amber-border)}
-.sd-stat--warn b{color:#a35f00}
-
-
-/* The count under the lead article: every article that reported the event,
-   opening the article list in the drawer. */
-.sd-art__count{
-  display:flex;align-items:center;gap:var(--sp-sm);width:100%;text-align:left;
-  padding:var(--sp-sm) var(--sp-lg);border:1px solid var(--b2);border-radius:var(--r-xs);background:var(--s1);
-  font-size:var(--fs-sm);line-height:20px;color:var(--t2);transition:background .12s,border-color .12s;
+/* Clarity Card, no media (.cui-card.cui-card--no-media): 1.25px b2 line,
+   radius 16, shadow1, white; the body 16px all round with 16px between the
+   text and the foot; 8px inside the text. Each text style is a size down from
+   the Kit's (JK, 2026-12-09): the title takes the subtitle's 16/24 bold, the
+   subtitle the body's 14/20. The description stays at body 14/20 (JK). */
+.ccard{
+  display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;
+  border:1.25px solid var(--b2);border-radius:var(--r-xl);background:var(--s1);box-shadow:var(--shadow1);color:var(--t1);
 }
-.sd-art__count b{color:var(--text-link)}
-.sd-art__count .spacer{flex:1}
-.sd-art__count .mi{color:var(--t3)}
-.sd-art__count:hover{background:var(--primary-subtle);border-color:var(--primary-border-transparent)}
+.ccard__body{display:flex;flex-direction:column;gap:var(--sp-2xl);flex:1 1 auto;min-width:0;padding:var(--sp-2xl)}
+.ccard__text{display:flex;flex-direction:column;gap:var(--sp-sm)}
+.ccard__title{margin:0;font-size:var(--fs-md);line-height:24px;font-weight:700;color:var(--t1)}
+.ccard__subtitle{margin:0;font-size:var(--fs-sm);line-height:20px;color:var(--t2)}
+.ccard__description{margin:0;font-size:var(--fs-sm);line-height:20px;color:var(--t1)}
+.ccard__caption{margin:0;font-size:var(--fs-2xs);line-height:16px;color:var(--t2)}
+/* The chips, with the card's one action to their right. */
+.ccard__foot{display:flex;align-items:center;gap:var(--sp-sm)}
+.ccard__chips{display:flex;flex-wrap:wrap;gap:var(--sp-sm);flex:1 1 auto;min-width:0}
+.ccard__foot > .btn{flex:none;margin-left:auto}
+/* Clickable (.cui-card--clickable): s1 hover, pressed shadow, focus ring. */
+.ccard--clickable{cursor:pointer;transition:background-color .12s,box-shadow .12s}
+.ccard--clickable:hover{background:#f5f7fa} /* --cui-color-s1-surface-hover */
+.ccard--clickable:active{background:#f5f7fa;box-shadow:none}
+.ccard--clickable:focus-visible{outline:0;background:#f3f8fe;box-shadow:var(--shadow1),inset 0 0 0 2px #0971f1}
+/* Compact: the Kit's card has one size, and a row of them under an article
+   needs a smaller one. Padding steps 16 → 12 and the title down to 14/20. */
+.ccard--compact .ccard__body{padding:var(--sp-lg);gap:var(--sp-sm)}
+.ccard--compact .ccard__text{gap:var(--sp-2xs)}
+.ccard--compact .ccard__title{font-size:var(--fs-sm);line-height:20px}
+.ccard--compact .ccard__description{
+  font-size:var(--fs-2xs);line-height:16px;color:var(--t2);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
 
-/* The article list drawer: one row per article, each opening the article. */
-.sd-art__list{display:flex;flex-direction:column;border:1px solid var(--b2);border-radius:var(--r-md);background:var(--s1);overflow:hidden}
-.sd-art__list-head{
-  display:flex;align-items:center;gap:var(--sp-sm);padding:var(--sp-md) var(--sp-lg);border-bottom:1px solid var(--b2);
-  font-size:var(--fs-md);font-weight:700;color:var(--t1);
+/* Clarity List Box, Multicontent (.cui-listbox--multicontent): rows of 41px
+   minimum, 8·16 padding, a b2 rule between them, radius 4, s1 hover; the label
+   bold, the description 12/16 in t1. Here the brief takes t2, two lines. */
+.clb{margin:0;padding:2px;list-style:none;background:var(--s1);display:flex;flex-direction:column;gap:2px}
+.clb__item{
+  display:flex;align-items:center;gap:var(--sp-sm);box-sizing:border-box;min-height:41px;
+  padding:var(--sp-sm) var(--sp-2xl) 7px;border-bottom:1px solid var(--b2);border-radius:var(--r-2xs);
+  color:var(--t1);cursor:pointer;font-size:var(--fs-sm);line-height:20px;
 }
-.sd-art__list-head .spacer{flex:1}
-.sd-art__list-head .muted{font-size:var(--fs-2xs);font-weight:400}
-.sd-art__row{
-  display:flex;flex-direction:column;gap:var(--sp-xs);width:100%;text-align:left;
-  padding:var(--sp-md) var(--sp-lg);background:none;transition:background .12s;
-}
-.sd-art__row + .sd-art__row{border-top:1px solid var(--b2)}
-.sd-art__row:hover{background:var(--s3)}
-.sd-art__row-line{display:flex;align-items:center;gap:var(--sp-sm)}
-.sd-art__row-line .mi{margin-left:auto;color:var(--t3)}
-.sd-art__row-title{font-size:var(--fs-sm);line-height:20px;font-weight:600;color:var(--t1)}
+.clb__item:last-child{border-bottom-color:transparent}
+.clb__item:hover{background:#f5f7fa} /* --cui-color-s1-surface-hover */
+.clb__item:active{background:#ebf0f4} /* --cui-color-s1-surface-active */
+.clb__item:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #0971f1}
+.clb__item > .mi{color:#677d98;margin-left:auto} /* --cui-color-text-t3 */
+.clb__text{display:flex;flex-direction:column;gap:var(--sp-2xs);flex:1 1 auto;min-width:0}
+.clb--multicontent .clb__label{font-weight:700}
+.clb__description{color:var(--t1);font-size:var(--fs-2xs);line-height:16px}
+.clb__brief{color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* One article, embedded in the drawer. */
 .sd-art__view{display:flex;flex-direction:column;gap:var(--sp-sm)}
+.sd-art__title{font-size:var(--fs-md);line-height:24px;font-weight:700;color:var(--t1)}
+.sd-art__view .sd-art__byline{margin-top:-6px;font-size:var(--fs-sm);line-height:20px;color:var(--t2)}
 .sd-art__frame{
-  width:100%;height:calc(100vh - 380px);min-height:320px;border:1px solid var(--b2);
+  width:100%;height:calc(100vh - 420px);min-height:300px;border:1px solid var(--b2);
   border-radius:var(--r-md);background:var(--s1);
 }
+/* More Articles under it: the others as compact cards, two to a row. */
+.sd-more{display:flex;flex-direction:column;gap:var(--sp-sm)}
+.sd-more__grid{display:grid;gap:var(--sp-lg);grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+
+/* Clarity icons inlined as SVG, in the text colour. */
+.cui-ico{width:20px;height:20px;display:block;flex:none}
 
 /* Prototype variants: every signal's variant toggle in one dashed panel at the
    bottom left, marked as not to be developed. Above a published version's
@@ -4486,19 +4481,3 @@ body:has(.version-badge) #proto-variants{bottom:44px}
 .pv__opts button.has-glyph.is-on{background:var(--primary-subtle);color:var(--t1);outline:1.5px solid var(--primary)}
 .pv__opts button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 
-/* Clarity Pagination (Kit `.cui-pagination`, rounded outlined), at the foot of
-   the article view: 36px pages at radius 8 on the b2 hairline, the current one
-   in selected-subtle with the primary-subtle border. Values from the Clarity
-   tokens; this page keeps its own variables, so they are written as values. */
-.cpg{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp-2xl);padding:var(--sp-xs) 6px 0}
-.cpg__count{font-size:var(--fs-sm);line-height:20px;color:#677d98}
-.cpg__pages{display:flex;align-items:center;gap:6px}
-.cpg__page{
-  display:grid;place-items:center;box-sizing:border-box;min-width:36px;height:36px;padding:0 6px;
-  border:1px solid var(--b2);border-radius:8px;background:var(--s1);color:var(--t2);cursor:pointer;
-  font:inherit;font-size:var(--fs-2xs);line-height:16px;
-}
-.cpg__page:hover{background:#f5f7fa}
-.cpg__page[aria-current="page"]{background:#f3f8fe;border-color:#0971f1;color:var(--text-link)}
-.cpg__page:focus-visible{outline:2px solid #0971f1;outline-offset:2px}
-.cpg__page:disabled{cursor:default;color:#677d98;opacity:.5;background:var(--s1)}

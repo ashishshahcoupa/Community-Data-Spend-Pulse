@@ -87,7 +87,7 @@ const NAV = [
                "Data source: <name>" on one row, the chips under it
      riskDomain  key in RISK_DOMAINS — the Semantic Visions risk domain, drawn as
                a tag in the drawer's meta row
-     articles  [{ publisher, date, lang, severity, title, summary, topics }, …] —
+     articles  [{ publisher, date, title, summary, topics }, …] —
                the news a web-scraped signal was built from. The first is the
                lead article (Source Article in the drawer, and the card's
                Article version); all of them list in the drawer's article list
@@ -191,7 +191,7 @@ const LANDING_SIGNALS = [
 
        The card has two versions, switched from the bottom left of the landing
        page (SV_CARD_VARIANTS): Standard is the normal card with its Navi line,
-       and Article shows the lead article and its severity in that box's place. */
+       and Article shows the lead article in that box's place. */
     id: 'sv-first-brands',
     title: 'First Brands Group ordered into Chapter 7 liquidation',
     body: 'Semantic Visions detected a bankruptcy event for First Brands Group, a supplier with '
@@ -207,26 +207,36 @@ const LANDING_SIGNALS = [
     source: { logo: 'assets/semantic-visions-logo.svg', name: 'Semantic Visions', label: true },
     riskDomain: 'financial',
     supplierName: 'First Brands Group',
-    /* What SV sends as evidence: each article stays in its original language,
-       and SV adds a summary and a severity read off the coverage. The first one
-       is the lead article, shown in full; all six list in the article drawer.
-       None has a URL yet, so the article view embeds a stand-in. */
+    /* What SV sends as evidence: each article with a brief, translated to the
+       reader's language automatically, so the reader never sees a language tag.
+       The first is the lead article, shown in full in Source Article; every
+       article lists in the article drawer. None has a URL yet, so the article
+       view embeds a stand-in. */
     articles: [
-      { publisher: 'wfiwradio.com', date: 'Sep 4, 2026', lang: 'EN', severity: 'very-negative',
+      { publisher: 'wfiwradio.com', date: 'Sep 4, 2026',
         title: 'Judge rejects First Brands bankruptcy plan',
         summary: 'A judge rejected the company’s Chapter 11 plan and ordered Chapter 7 liquidation '
-          + 'after scrapping a litigation-funded repayment scheme. Summary by Semantic Visions.',
+          + 'after scrapping a litigation-funded repayment scheme.',
         topics: ['Bankruptcies', 'Corporate lawsuits'] },
-      { publisher: 'truckpartsandservice.com', date: 'Sep 4, 2026', lang: 'EN', severity: 'very-negative',
-        title: 'First Brands Group to liquidate after court rejects reorganization' },
-      { publisher: 'insolvencyguardian.com.au', date: 'Sep 5, 2026', lang: 'EN', severity: 'very-negative',
-        title: 'Auto parts maker First Brands converted to Chapter 7' },
-      { publisher: 'autoteile-markt.de', date: 'Sep 5, 2026', lang: 'DE', severity: 'negative',
-        title: 'First Brands: Gericht ordnet Liquidation an' },
-      { publisher: 'restructuring-daily.com', date: 'Sep 8, 2026', lang: 'EN', severity: 'negative',
-        title: 'Creditors weigh recovery as First Brands heads to liquidation' },
-      { publisher: 'info-auto.fr', date: 'Sep 12, 2026', lang: 'FR', severity: 'negative',
-        title: 'First Brands Group : les fournisseurs face à la liquidation' },
+      { publisher: 'truckpartsandservice.com', date: 'Sep 4, 2026',
+        title: 'First Brands Group to liquidate after court rejects reorganization',
+        summary: 'The aftermarket parts supplier will wind down its operations, leaving distributors '
+          + 'to find other sources for filters, brakes and wipers.' },
+      { publisher: 'insolvencyguardian.com.au', date: 'Sep 5, 2026',
+        title: 'Auto parts maker First Brands converted to Chapter 7',
+        summary: 'The court converted the case after creditors objected to the litigation-funded plan, '
+          + 'and a trustee will now sell off the company’s assets.' },
+      { publisher: 'autoteile-markt.de', date: 'Sep 5, 2026',
+        title: 'First Brands: court orders liquidation',
+        summary: 'European customers of the US parts group are reviewing open orders as the '
+          + 'liquidation puts deliveries in doubt.' },
+      { publisher: 'restructuring-daily.com', date: 'Sep 8, 2026',
+        title: 'Creditors weigh recovery as First Brands heads to liquidation',
+        summary: 'Unsecured creditors, including trade suppliers, expect low recoveries once '
+          + 'secured lenders are repaid.' },
+      { publisher: 'info-auto.fr', date: 'Sep 12, 2026',
+        title: 'First Brands Group: suppliers face the liquidation',
+        summary: 'Buyers are moving volume to alternative manufacturers ahead of the asset sale.' },
     ],
     impacts: [
       ['It will put supply from First Brands Group at risk',
@@ -237,8 +247,6 @@ const LANDING_SIGNALS = [
     exposure: {
       title: 'Supplier Exposure',
       text: 'This supplier affects 2 Active Contracts, 14 Purchase Orders and 31 Invoices.',
-      /* The first stat is the headline figure, so it takes the warning tint. */
-      lead: 'warn',
       stats: [['Estimated Spend at Risk', '$2.4M'], ['Open PO Spend', '$1.9M'],
         ['Unpaid Invoices', '$0.5M']],
     },
@@ -1993,14 +2001,22 @@ function communityMark(s) {
     slot and plate as the community mark, its own colour and glyph; a signal
     read only from Coupa carries none, as every other signal does. The glyph
     is the "Linked data" pair the PM review (R48) settled on. */
-const DATA_SOURCE_ICON = { both: 'dataset_linked', aic: 'dataset' };
+/* Clarity icons (DLS library, ~/Clarity Kit/icons), inlined so they take the
+   text colour: AIC is `database-outline`, Coupa + AIC `Decision-Data-Model-
+   outline`, the linked pair. They replace Material's dataset / dataset_linked. */
+const CUI_ICON_PATHS = {
+  'database-outline': "M12 20.5C9.57317 20.5 7.54975 20.1573 5.92975 19.472C4.30992 18.7868 3.5 17.9308 3.5 16.9038V7C3.5 6.03467 4.3295 5.21 5.9885 4.526C7.6475 3.842 9.65133 3.5 12 3.5C14.3487 3.5 16.3525 3.842 18.0115 4.526C19.6705 5.21 20.5 6.03467 20.5 7V16.9038C20.5 17.9308 19.6901 18.7868 18.0703 19.472C16.4502 20.1573 14.4268 20.5 12 20.5ZM12 8.95775C13.4577 8.95775 14.9253 8.75167 16.403 8.3395C17.8805 7.92733 18.7366 7.48275 18.9712 7.00575C18.7429 6.51608 17.8958 6.05933 16.4298 5.6355C14.9637 5.21183 13.4872 5 12 5C10.5153 5 9.04383 5.20608 7.5855 5.61825C6.12717 6.03042 5.2685 6.48008 5.0095 6.96725C5.26217 7.46725 6.11442 7.924 7.56625 8.3375C9.01825 8.751 10.4962 8.95775 12 8.95775ZM12 13.9615C12.6937 13.9615 13.3687 13.9282 14.025 13.8615C14.6813 13.7948 15.3086 13.6974 15.9068 13.5693C16.5048 13.4411 17.0647 13.2821 17.5865 13.0922C18.1083 12.9026 18.5795 12.6878 19 12.448V8.9C18.5795 9.13967 18.1083 9.35442 17.5865 9.54425C17.0647 9.73392 16.5048 9.89283 15.9068 10.021C15.3086 10.1493 14.6813 10.2468 14.025 10.3135C13.3687 10.3802 12.6937 10.4135 12 10.4135C11.2937 10.4135 10.6055 10.3785 9.9355 10.3085C9.26567 10.2387 8.63333 10.1397 8.0385 10.0115C7.44367 9.88333 6.8895 9.726 6.376 9.5395C5.8625 9.35283 5.40383 9.13967 5 8.9V12.448C5.40383 12.6878 5.8625 12.901 6.376 13.0875C6.8895 13.274 7.44367 13.4313 8.0385 13.5595C8.63333 13.6878 9.26567 13.7869 9.9355 13.8567C10.6055 13.9266 11.2937 13.9615 12 13.9615ZM12 19C12.8115 19 13.6083 18.9465 14.3905 18.8395C15.1725 18.7323 15.884 18.5862 16.525 18.401C17.166 18.2157 17.7067 18.0006 18.147 17.7557C18.5875 17.5109 18.8718 17.2538 19 16.9845V13.948C18.5795 14.1878 18.1083 14.4026 17.5865 14.5922C17.0647 14.7821 16.5048 14.9411 15.9068 15.0693C15.3086 15.1974 14.6813 15.2948 14.025 15.3615C13.3687 15.4282 12.6937 15.4615 12 15.4615C11.2937 15.4615 10.6055 15.4266 9.9355 15.3567C9.26567 15.2869 8.63333 15.1878 8.0385 15.0595C7.44367 14.9313 6.8895 14.774 6.376 14.5875C5.8625 14.401 5.40383 14.1878 5 13.948V17C5.12817 17.2757 5.40992 17.5317 5.84525 17.7682C6.28042 18.0047 6.8185 18.2157 7.4595 18.401C8.10067 18.5862 8.81483 18.7323 9.602 18.8395C10.3892 18.9465 11.1885 19 12 19Z",
+  'decision-data-model-outline': "M15.25 19.2308V17.75H13.0577C12.5591 17.75 12.1331 17.5734 11.7797 17.2203C11.4266 16.8669 11.25 16.4409 11.25 15.9423V7.75H8.75V9.23075C8.75 9.65258 8.60225 10.0113 8.30675 10.3068C8.01125 10.6023 7.65258 10.75 7.23075 10.75H3.76925C3.34742 10.75 2.98875 10.6023 2.69325 10.3068C2.39775 10.0113 2.25 9.65258 2.25 9.23075V4.76925C2.25 4.34742 2.39775 3.98875 2.69325 3.69325C2.98875 3.39775 3.34742 3.25 3.76925 3.25H7.23075C7.65258 3.25 8.01125 3.39775 8.30675 3.69325C8.60225 3.98875 8.75 4.34742 8.75 4.76925V6.25H15.25V4.76925C15.25 4.34742 15.3977 3.98875 15.6932 3.69325C15.9887 3.39775 16.3474 3.25 16.7693 3.25H20.2307C20.6526 3.25 21.0113 3.39775 21.3068 3.69325C21.6023 3.98875 21.75 4.34742 21.75 4.76925V9.23075C21.75 9.65258 21.6023 10.0113 21.3068 10.3068C21.0113 10.6023 20.6526 10.75 20.2307 10.75H16.7693C16.3474 10.75 15.9887 10.6023 15.6932 10.3068C15.3977 10.0113 15.25 9.65258 15.25 9.23075V7.75H12.75V15.9423C12.75 16.0321 12.7788 16.1058 12.8365 16.1635C12.8942 16.2212 12.9679 16.25 13.0577 16.25H15.25V14.7692C15.25 14.3474 15.3977 13.9888 15.6932 13.6933C15.9887 13.3978 16.3474 13.25 16.7693 13.25H20.2307C20.6526 13.25 21.0113 13.3978 21.3068 13.6933C21.6023 13.9888 21.75 14.3474 21.75 14.7692V19.2308C21.75 19.6526 21.6023 20.0113 21.3068 20.3068C21.0113 20.6023 20.6526 20.75 20.2307 20.75H16.7693C16.3474 20.75 15.9887 20.6023 15.6932 20.3068C15.3977 20.0113 15.25 19.6526 15.25 19.2308ZM16.75 9.25H20.25V4.75H16.75V9.25ZM16.75 19.25H20.25V14.75H16.75V19.25ZM3.75 9.25H7.25V4.75H3.75V9.25Z",
+};
+const cuiIcon = (name) => `<svg class="cui-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${CUI_ICON_PATHS[name]}"/></svg>`;
+const DATA_SOURCE_ICON = { both: 'decision-data-model-outline', aic: 'database-outline' };
 const DATA_SOURCE_LABEL = { coupa: 'Coupa', aic: 'AIC', both: 'Coupa + AIC' };
 /* The signal the data-source variant toggle drives (see syncVariants). */
 const DS_SIGNAL = 'off-contract-it-hardware-na';
 
 /** The mark itself; empty for Coupa alone. */
 function dataSourceGlyph(src) {
-  return DATA_SOURCE_ICON[src] ? `<span class="ds-mark">${mi(DATA_SOURCE_ICON[src], 'mi--sm')}</span>` : '';
+  return DATA_SOURCE_ICON[src] ? `<span class="ds-mark">${cuiIcon(DATA_SOURCE_ICON[src])}</span>` : '';
 }
 
 /** The data-source mark on a card or drawer; the drawer adds the source in
@@ -2013,7 +2029,7 @@ function dataSourceMark(s, withText) {
     dataSourceGlyph(src)}</span>${withText ? `<span class="ds-text">${esc(label)}</span>` : ''}`;
 }
 
-/* --- Semantic Visions: risk domains, severity, card versions -------------
+/* --- Semantic Visions: risk domains, chips, card versions ---------------
    SV groups its ~460 event types into six risk domains (BRD, 2026-12-08). A
    signal carries one of them as a tag. `events` and `covers` are SV's own
    figures, kept here so the vocabulary carries its definition. */
@@ -2027,41 +2043,39 @@ const RISK_DOMAINS = {
 };
 const RISK_DOMAIN_ORDER = ['financial', 'compliance', 'operational', 'esg', 'regional', 'cyber'];
 
-/* An article's severity, as SV reads it off the coverage. */
-const SEVERITY_LABEL = { 'very-negative': 'Very negative', negative: 'Negative', neutral: 'Neutral', positive: 'Positive' };
+/** Clarity Chip, small (Kit `.cui-chip--small`). `kind` is Clarity's outlined
+    default (neutral) or primary, or `nofill` for the outlinedNoFill variant. */
+const cuiChip = (label, kind = 'default', title = '') =>
+  `<span class="cchip cchip--${kind}"${title ? ` title="${esc(title)}"` : ''}><span class="cchip__label">${esc(label)}</span></span>`;
 
-/** The risk-domain tag. Empty for a signal without one. */
+/** The risk-domain tag: a primary outlined chip. Empty for a signal without one. */
 function domainChip(s) {
   const d = s && RISK_DOMAINS[s.riskDomain];
   if (!d) return '';
-  return `<span class="domain-chip domain-chip--${s.riskDomain}" title="${esc(`${d.label} risk: ${d.covers}`)}">${esc(d.label)}</span>`;
+  return cuiChip(d.label, 'primary', `${d.label} risk: ${d.covers}`);
 }
 
-function severityChip(sev) {
-  if (!SEVERITY_LABEL[sev]) return '';
-  return `<span class="sev-chip sev-chip--${sev}">${esc(SEVERITY_LABEL[sev])}</span>`;
-}
-
-/** A publisher's mark: its initial on a dark tile, since SV sends no logo. */
-const publisherMark = (p) => `<span class="pub-mark" aria-hidden="true">${esc(String(p).charAt(0).toUpperCase())}</span>`;
+/** An article's byline: the date, then the source. */
+const byline = (a) => `${a.date} · ${a.publisher}`;
 
 /* The SV card's two versions, a prototype control for comparing them: Standard
-   is the normal card, and Article shows the lead article and its severity in
-   place of the Navi recommendation. Only the card changes; the drawer is the
+   is the normal card, and Article shows the lead article in place of the Navi
+   recommendation. Only the card changes; the drawer is the
    same in both. */
 const SV_CARD_VARIANTS = { standard: 'Standard', article: 'Article' };
 const SV_SIGNAL = 'sv-first-brands';
 let svCardCurrent = 'standard';
 
-/** The card's lead-article box, in the Navi box's place. */
+/** The card's lead-article box, in the Navi box's place, in the order every
+    article takes: title, then date and source, then the brief. One line each,
+    so the card keeps its 230px. */
 function articleBox(s) {
   const a = s.articles && s.articles[0];
   if (!a) return '';
   return `<div class="art-box">
-    <div class="art-box__meta">${publisherMark(a.publisher)}<span class="art-box__pub">${esc(a.publisher)}</span>
-      <span class="art-box__date">${esc(a.date)}</span><span class="lang-badge">${esc(a.lang)}</span>
-      <span class="spacer"></span>${severityChip(a.severity)}</div>
     <b class="art-box__title" title="${esc(a.title)}">${esc(a.title)}</b>
+    <span class="art-box__byline">${esc(byline(a))}</span>
+    ${a.summary ? `<span class="art-box__brief">${esc(a.summary)}</span>` : ''}
   </div>`;
 }
 
@@ -6838,10 +6852,12 @@ function sdHeadBlock(s, st, title) {
   </div>`;
 }
 
-/** Source Article: the lead article's summary, then the count of every article
-    that reported the event. The count opens the article list in the drawer
-    (sd-sv-articles), and Read article opens the article itself there
-    (sd-sv-article). Each article stays in its original language. */
+/** Source Article: its own section, with View All Articles (n) in the head,
+    and the lead article as a Clarity Card (Kit `.cui-card`, no media), each
+    text style a size down from the Kit's: title, the date and source, the
+    brief, then the topic chips with Read Article to their right. View All
+    opens the article list in the drawer (sd-sv-articles); Read Article opens
+    the article there (sd-sv-article), so it carries no new-tab icon. */
 function sourceArticleBlock(s) {
   const arts = s.articles || [];
   if (!arts.length) return '';
@@ -6849,25 +6865,25 @@ function sourceArticleBlock(s) {
   return `<div class="sd-block sd-block--art">
     <div class="sd-block__head" data-act="collapse">${mi('article', 'mi--lg mi--lightblue')}
       Source Article :<span class="spacer"></span>
+      ${arts.length > 1 ? btn(`View All Articles (${arts.length})`, { kind: 'ghost', sm: true, act: 'sv-articles' }) : ''}
       <span class="sd-chev">${mi('expand_less', 'mi--lg')}</span></div>
     <div class="sd-block__body">
-    <div class="sd-art__card">
-      ${articleMeta(a)}
-      <b class="sd-art__title">${esc(a.title)}</b>
-      ${a.summary ? `<p class="sd-art__sum">${esc(a.summary)}</p>` : ''}
-      <div class="sd-art__foot">${(a.topics || []).map((t, i) => `<span class="topic-chip topic-chip--${i % 2 ? 'b' : 'a'}">${esc(t)}</span>`).join('')}
-        <span class="spacer"></span>${btn('Read article', { kind: 'outline', sm: true, icon: 'open_in_new', act: 'sv-article', arg: '0' })}</div>
-    </div>
-    <button class="sd-art__count" data-act="sv-articles">${mi('library_books', 'mi--sm')}
-      <span><b>${arts.length} articles</b> reported this event</span><span class="spacer"></span>${mi('chevron_right', 'mi--sm')}</button>
+      <div class="ccard ccard--no-media">
+        <div class="ccard__body">
+          <div class="ccard__text">
+            <h3 class="ccard__title">${esc(a.title)}</h3>
+            <p class="ccard__subtitle">${esc(byline(a))}</p>
+            ${a.summary ? `<p class="ccard__description">${esc(a.summary)}</p>` : ''}
+          </div>
+          <div class="ccard__foot">
+            <div class="ccard__chips">${(a.topics || []).map((t) => cuiChip(t, 'nofill')).join('')}</div>
+            ${btn('Read Article', { kind: 'outline', sm: true, act: 'sv-article', arg: '0' })}
+          </div>
+        </div>
+      </div>
     </div>
   </div>`;
 }
-
-/** An article's source line: publisher, date, language and severity. */
-const articleMeta = (a) => `<div class="art-box__meta">${publisherMark(a.publisher)}<span class="art-box__pub">${esc(a.publisher)}</span>
-  <span class="art-box__date">${esc(a.date)}</span><span class="lang-badge">${esc(a.lang)}</span>
-  <span class="spacer"></span>${severityChip(a.severity)}</div>`;
 
 /** Impacts (n) — the Pumpkin-bordered block, `Card-Impact` rows inside.
     `extra` is appended inside the block's body, so anything that quantifies the
@@ -6899,8 +6915,7 @@ function exposureBlock(ex) {
      KPI layout below; a block of plain pairs keeps the quiet label-over-value
      cards nothing else here needs. */
   if (stats.some((st) => st[2])) return exposureKpiBlock(ex);
-  /* `lead: 'warn'` tints the first stat, when it is the headline figure. */
-  const stat = ([l, v], i) => `<div class="sd-stat${i === 0 && ex.lead === 'warn' ? ' sd-stat--warn' : ''}">
+  const stat = ([l, v]) => `<div class="sd-stat">
     <span>${esc(l)}</span>
     <div class="sd-stat__row"><b>${esc(v)}</b></div>
   </div>`;
@@ -7337,7 +7352,7 @@ function syncVariants() {
 let svArticleIdx = 0;
 
 /** The bar at the top of both drawers. It always leads back to the signal:
-    the article view pages between articles itself, so it needs no way back
+    the article view lists the other articles itself, so it needs no way back
     to the list. */
 function svBackBar(s, one) {
   return `<div class="sd-related-back">${mi('article', 'mi--sm mi--lightblue')}
@@ -7345,23 +7360,9 @@ function svBackBar(s, one) {
     ${btn('View Signal', { kind: 'outline-secondary', sm: true, act: 'swap', arg: signalOverlayId(s) })}</div>`;
 }
 
-/** Clarity Pagination (CuiPagination, rounded outlined): one page per
-    article, with previous and next. Shown only when there is more than one. */
-function articlePager(n, cur) {
-  if (n < 2) return '';
-  const page = (i) => `<button class="cpg__page" data-act="sv-article" data-arg="${i}"
-    ${i === cur ? 'aria-current="page"' : ''} aria-label="Article ${i + 1}">${i + 1}</button>`;
-  const step = (i, icon, label) => (i < 0 || i >= n
-    ? `<button class="cpg__page cpg__step" disabled aria-label="${label}">${mi(icon, 'mi--sm')}</button>`
-    : `<button class="cpg__page cpg__step" data-act="sv-article" data-arg="${i}" aria-label="${label}">${mi(icon, 'mi--sm')}</button>`);
-  return `<nav class="cpg" aria-label="Articles">
-    <span class="cpg__count">Article ${cur + 1} of ${n}</span>
-    <div class="cpg__pages">${step(cur - 1, 'chevron_left', 'Previous article')}
-      ${Array.from({ length: n }, (_, i) => page(i)).join('')}
-      ${step(cur + 1, 'chevron_right', 'Next article')}</div>
-  </nav>`;
-}
-
+/** The article list as a Clarity List Box, Multicontent (Kit
+    `.cui-listbox--multicontent`): one row per article — the title as the label,
+    then the date and source, then the brief. */
 OVERLAYS['sd-sv-articles'] = () => {
   const s = signalById(SV_SIGNAL);
   const st = sig(s);
@@ -7371,18 +7372,40 @@ OVERLAYS['sd-sv-articles'] = () => {
     head: sdHead(),
     body: `
       ${svBackBar(s, false)}
-      <div class="sd-art__list">
-        <div class="sd-art__list-head">Articles (${arts.length})<span class="spacer"></span>
-          <span class="muted">Shown in their original language</span></div>
-        ${arts.map((a, i) => `<button class="sd-art__row" data-act="sv-article" data-arg="${i}"
-          aria-label="Open ${esc(a.title)}">
-          ${articleMeta(a)}
-          <span class="sd-art__row-line"><b class="sd-art__row-title">${esc(a.title)}</b>${mi('chevron_right', 'mi--sm')}</span>
-        </button>`).join('')}
+      <div class="sd-block">
+        <div class="sd-block__head">${mi('article', 'mi--lg mi--lightblue')} Articles (${arts.length}) :</div>
+        <ul class="clb clb--multicontent" role="listbox" aria-label="Articles">
+          ${arts.map((a, i) => `<li class="clb__item" role="option" tabindex="0" data-act="sv-article" data-arg="${i}">
+            <span class="clb__text"><span class="clb__label">${esc(a.title)}</span>
+              <span class="clb__description">${esc(byline(a))}</span>
+              ${a.summary ? `<span class="clb__description clb__brief">${esc(a.summary)}</span>` : ''}</span>
+            ${mi('chevron_right', 'mi--sm')}
+          </li>`).join('')}
+        </ul>
       </div>`,
     foot: sdFoot(s, st),
   };
 };
+
+/** Under the open article, the others as small clickable cards with their
+    brief, so the reader can see what each says before choosing — in place of
+    pagination. A compact Clarity Card (clickable, no media); the Kit has no
+    small size, so the padding and title step down, noted in the CSS. */
+function moreArticles(arts, cur) {
+  const rest = arts.map((a, i) => [a, i]).filter(([, i]) => i !== cur);
+  if (!rest.length) return '';
+  return `<div class="sd-more">
+    <div class="sd-h">More Articles (${rest.length})</div>
+    <div class="sd-more__grid">${rest.map(([a, i]) => `<div class="ccard ccard--no-media ccard--clickable ccard--compact"
+      role="button" tabindex="0" data-act="sv-article" data-arg="${i}" aria-label="${esc(a.title)}">
+      <div class="ccard__body"><div class="ccard__text">
+        <h3 class="ccard__title">${esc(a.title)}</h3>
+        <p class="ccard__caption">${esc(byline(a))}</p>
+        ${a.summary ? `<p class="ccard__description">${esc(a.summary)}</p>` : ''}
+      </div></div>
+    </div>`).join('')}</div>
+  </div>`;
+}
 
 /** The article embed. SV is to supply an embeddable URL per article; none of
     the demo articles has one, so the frame shows a stand-in page instead. */
@@ -7395,7 +7418,7 @@ function articleFrame(a) {
     .ph{margin-top:24px;padding:16px;border:1px dashed #9aa7b6;border-radius:8px;font:13px/1.5 Arial,sans-serif;color:#455468}
     </style></head><body><div class="pub">${esc(a.publisher)} · ${esc(a.date)}</div>
     <h1>${esc(a.title)}</h1>${a.summary ? `<p>${esc(a.summary)}</p>` : ''}
-    <div class="ph">Stand-in for the article embed. The source article loads here, in its original language, once Semantic Visions supplies its URL.</div>
+    <div class="ph">Stand-in for the article embed. The source article loads here once Semantic Visions supplies its URL.</div>
     </body></html>`;
   return `<iframe class="sd-art__frame" srcdoc="${esc(page)}" title="${esc(a.title)}"></iframe>`;
 }
@@ -7411,11 +7434,11 @@ OVERLAYS['sd-sv-article'] = () => {
     body: `
       ${svBackBar(s, true)}
       <div class="sd-art__view">
-        ${articleMeta(a)}
         <b class="sd-art__title">${esc(a.title)}</b>
+        <span class="sd-art__byline">${esc(byline(a))}</span>
         ${articleFrame(a)}
-        ${articlePager(arts.length, arts.indexOf(a))}
-      </div>`,
+      </div>
+      ${moreArticles(arts, arts.indexOf(a))}`,
     foot: sdFoot(s, st),
   };
 };
@@ -9695,8 +9718,8 @@ const ACTIONS = {
     if (overlayStack.length) swapOverlay('sd-sv-articles');
     else openOverlay('sd-sv-articles');
   },
-  /** One article, embedded in the drawer — from the list, from Read article,
-      or from the article view's own pagination. */
+  /** One article, embedded in the drawer — from the list, from Read Article,
+      or from the More Articles cards under an open one. */
   'sv-article': (i) => {
     const s = signalById(SV_SIGNAL);
     if (!s || !s.articles || !s.articles[+i]) return;
