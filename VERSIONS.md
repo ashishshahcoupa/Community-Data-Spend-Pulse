@@ -9,6 +9,7 @@ date or a short name:
 | Default (Oct 19, 2026) | `/#/landing` | site root |
 | Nov 2, 2026 | `/v/2026-11-02/#/landing` | edited in place |
 | R48 updates | `/v/r48/#/landing` | copied from the `jitin-updates` branch |
+| Inspire Sep 2026 | `/v/inspire-sep-2026/#/landing` | copied from `~/Spend Pulse Demo Aug 26`, dates moved to December |
 
 `versions.html` lists them all (read from `versions.json`; a named version has a
 `label` as well as its `id`).
