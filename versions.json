@@ -14,6 +14,12 @@
       "label": "R48 updates",
       "date": "2026-11-02",
       "note": "R48 stories: Combined Opportunities with one Related marker per row, Data Source as Coupa / AIC / Coupa + AIC, consolidation to Navi with CSV, the Invoices Bulk Edit push panel, the redesigned View All Signals, Navi from the Navi Prototype Template, and Off-Contract Spend Detected first on the rail."
+    },
+    {
+      "id": "inspire-sep-2026",
+      "label": "Inspire Sep 2026",
+      "date": "2026-12-09",
+      "note": "The Spend Pulse Demo Aug 26 build, unchanged except for its dates, moved to December: signals from Dec 8–17, 2026, and the 12-month charts running Jan to Dec 2026."
     }
   ]
 }
