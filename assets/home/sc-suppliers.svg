@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Inventory">
+<rect id="Rectangle 73" x="11" y="21" width="10" height="5" rx="1" stroke-width="2" stroke="#B94504"/>
+<rect id="Rectangle 73_2" x="13" y="16" width="6" height="5" rx="1" stroke-width="2" stroke="#B94504"/>
+<path id="Vector 8" d="M16 21V26" stroke-width="2" stroke="#B94504"/>
+<path id="Vector 10" d="M15.2308 4.32051L5.23077 8.48718C4.48548 8.79772 4 9.52593 4 10.3333V13V26C4 26.5523 4.44772 27 5 27H7C7.55228 27 8 26.5523 8 26V14C8 12.8954 8.89543 12 10 12H16H22C23.1046 12 24 12.8954 24 14V26C24 26.5523 24.4477 27 25 27H27C27.5523 27 28 26.5523 28 26V13V10.3333C28 9.52593 27.5145 8.79772 26.7692 8.48718L16.7692 4.32051C16.2769 4.11538 15.7231 4.11538 15.2308 4.32051Z" fill="#FFF3EB" stroke-width="2" stroke-linecap="round" stroke="#B94504"/>
+</g>
+</svg>

@@ -1,0 +1,26 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="manage_delegates_FILL0_wght400_GRAD0_opsz48">
+<rect x="0.5" y="0.5" width="63" height="63" rx="15.5" fill="white"/>
+<rect x="0.5" y="0.5" width="63" height="63" rx="15.5" stroke="#D0D9DE"/>
+<circle id="Ellipse 21" cx="29" cy="27" r="4" fill="#EEF9FF" stroke-width="2" stroke="#007AC5"/>
+<circle id="Ellipse 23" cx="39" cy="31" r="3" fill="#EEF9FF" stroke-width="2" stroke="#007AC5"/>
+<g id="Ellipse 22">
+<use xlink:href="#stroke0_0_1155" fill="#EEF9FF"/>
+<mask id="stroke1_0_1155" fill="white">
+<use xlink:href="#stroke0_0_1155"/>
+</mask>
+<path d="M39 39.2353C39 36.8962 34.5228 34 29 34C23.4772 34 19 36.8962 19 39.2353C19 39.5174 19 39.7716 19 40.0006C19 41.1052 19.8954 42 21 42H37C38.1046 42 39 41.1047 39 40.0001C39 39.7708 39 39.5167 39 39.2353Z" stroke-width="4" stroke="#007AC5" mask="url(#stroke1_0_1155)"/>
+</g>
+<g id="Ellipse 24">
+<use xlink:href="#stroke2_0_1155" fill="#EEF9FF"/>
+<mask id="stroke3_0_1155" fill="white">
+<use xlink:href="#stroke2_0_1155"/>
+</mask>
+<path d="M46 40C46 38.2457 42.866 36 39 36C35.134 36 32 38.2457 32 40C32 40.411 32 40.7392 32 41.0009C32 41.5532 32.4477 42 33 42H45C45.5523 42 46 41.553 46 41.0007C46 40.7382 46 40.4097 46 40Z" stroke-width="4" stroke="#007AC5" mask="url(#stroke3_0_1155)"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_1155" d="M39 39.2353C39 39.5167 39 39.7708 39 40.0001C39 41.1047 38.1046 42 37 42H21C19.8954 42 19 41.1052 19 40.0006C19 39.7716 19 39.5174 19 39.2353C19 36.8962 23.4772 34 29 34C34.5228 34 39 36.8962 39 39.2353Z"/>
+<path id="stroke2_0_1155" d="M46 40C46 40.4097 46 40.7382 46 41.0007C46 41.553 45.5523 42 45 42H33C32.4477 42 32 41.5532 32 41.0009C32 40.7392 32 40.411 32 40C32 38.2457 35.134 36 39 36C42.866 36 46 38.2457 46 40Z"/>
+</defs>
+</svg>
