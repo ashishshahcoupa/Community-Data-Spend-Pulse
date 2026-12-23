@@ -1,0 +1,9 @@
+<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+<!-- Created in Navi: the provider-mark slot's 28px square plate (as Semantic Visions and BLS),
+     on the AI C1 gradient (#0b2661 → #0061c2) with Navi's two sparkles in white. -->
+<defs><linearGradient id="nsm" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+<stop stop-color="#0B2661"/><stop offset="1" stop-color="#0061C2"/></linearGradient></defs>
+<rect width="28" height="28" rx="4" fill="url(#nsm)"/>
+<path d="M12 7 Q12 15 20 15 Q12 15 12 23 Q12 15 4 15 Q12 15 12 7 Z" fill="#fff"/>
+<path d="M20.5 4.5 Q20.5 8 24 8 Q20.5 8 20.5 11.5 Q20.5 8 17 8 Q20.5 8 20.5 4.5 Z" fill="#fff"/>
+</svg>

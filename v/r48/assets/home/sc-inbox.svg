@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="inbox_FILL0_wght400_GRAD0_opsz48 1">
+<rect id="Rectangle 40" x="5" y="5" width="22" height="22" rx="1" stroke-width="2" stroke="#B94504"/>
+<g id="Subtract">
+<use xlink:href="#stroke0_0_1329" fill="#FFF3EB"/>
+<mask id="stroke1_0_1329" fill="white">
+<use xlink:href="#stroke0_0_1329"/>
+</mask>
+<path d="M4.00004 18H11.2826C11.7582 18 12.1569 18.339 12.3037 18.7913C12.8426 20.452 13.8865 21 16 21C18.1136 21 19.1574 20.452 19.6963 18.7913C19.8431 18.339 20.2418 18 20.7174 18H28C28 20.3333 28 23.6667 28 26C28 27.1046 27.1046 28 26 28H6.00001C4.89544 28 4.00001 27.1046 4.00001 26C4.00001 23.6667 3.99997 20.3333 4.00004 18Z" stroke-width="4" stroke="#B94504" mask="url(#stroke1_0_1329)"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_1329" d="M12.3037 18.7913C12.1569 18.339 11.7582 18 11.2826 18H4.00004C3.99997 20.3333 4.00001 23.6667 4.00001 26C4.00001 27.1046 4.89544 28 6.00001 28H26C27.1046 28 28 27.1046 28 26C28 23.6667 28 20.3333 28 18H20.7174C20.2418 18 19.8431 18.339 19.6963 18.7913C19.1574 20.452 18.1136 21 16 21C13.8865 21 12.8426 20.452 12.3037 18.7913Z"/>
+</defs>
+</svg>

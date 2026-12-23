@@ -26,6 +26,12 @@ entry_chips:
   - id: apex-shipment
     label: "What's delaying the Apex Chemicals shipment?"
     next: apex-shipment-response
+  # Home only (hidden elsewhere by CSS). app.js intercepts this chip and hands
+  # off to its own chat, which runs the custom-signal flow (NAVI_SIGNAL_FLOW.md).
+  # The node below is only a fallback if the hand-off is ever missing.
+  - id: grainger-mro
+    label: "Show me off-contract MRO spend with Grainger for the last 6 months"
+    next: grainger-mro-handoff
 
 intents:
   - id: top-suppliers-by-spend
@@ -49,6 +55,12 @@ intents:
     next: coastal-risk-response
 
 nodes:
+  grainger-mro-handoff:
+    type: message
+    speaker: navi
+    text: "Handing this to the Analytics Agent."
+    chips: []
+
   # --- triage --------------------------------------------------------------
   top-signals-response:
     type: card
