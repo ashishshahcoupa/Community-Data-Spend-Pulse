@@ -3571,6 +3571,55 @@ body.navi-open .navi-fab{display:none}
   padding:var(--sp-lg) var(--sp-md) 0;font-size:var(--fs-2xs);color:var(--t2);
 }
 .sigs-pager .spacer{flex:1}
+
+/* Configure › Signals (7827:16963) and › Metrics (7827:18626) share one table
+   style. The table sits inside the card's padding with no grey header band
+   and no rule above it. The header is 16px body text, rows are 48px of
+   single-line t1 text, every row (the last included) closes on a b2 rule,
+   and the pager follows without a divider. */
+.cfg-tbl{padding-bottom:var(--sp-2xl)}
+.cfg-tbl .table-wrap__head{border-bottom:0}
+.cfg-tbl .table-wrap__note{border-bottom:0;color:var(--t1)}
+.cfg-tbl .table-scroll{padding:0 var(--sp-3xl)}
+.cfg-tbl table.tbl{table-layout:fixed}
+.cfg-tbl table.tbl th{
+  background:transparent;font-size:var(--fs-md);font-weight:500;color:var(--t1);
+  padding:var(--sp-lg) var(--sp-md);
+}
+.cfg-tbl table.tbl th:last-child{width:auto}
+.cfg-tbl table.tbl td{
+  padding:0 var(--sp-md);height:48px;vertical-align:middle;color:var(--t1);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cfg-tbl table.tbl tr:last-child td{border-bottom:1px solid var(--b2)}
+.cfg-tbl .cfg-tbl__link{cursor:pointer}
+.cfg-tbl .cfg-tbl__link:hover{color:var(--text-link);text-decoration:underline}
+.cfg-tbl .cfg-tbl__num{text-align:right}
+.cfg-tbl .cfg-tbl__act{text-align:center}
+.cfg-tbl td.cfg-tbl__act{padding-top:0;padding-bottom:0}
+.cfg-tbl .cfg-tbl__view{font-size:var(--fs-sm)}
+.cfg-tbl .sigs-pager{padding:var(--sp-3xl) var(--sp-3xl) 0}
+.cfg-sigs .cfg-sigs__c-on{width:82px}
+.cfg-sigs .cfg-sigs__c-name{width:22%}
+.cfg-sigs .cfg-sigs__c-prod{width:18%}
+.cfg-metrics .cfg-metrics__c-name{width:25%}
+.cfg-metrics .cfg-metrics__c-type{width:17%}
+.cfg-metrics .cfg-metrics__c-val{width:14%}
+.cfg-metrics .cfg-metrics__c-formula{width:10%}
+.cfg-metrics .cfg-metrics__c-act{width:96px}
+
+/* Configure › Metrics' Navi-Recommended panel: the drawer's AI section
+   (37:25281), sized to the page. The five tiles share the width and only
+   scroll once they would drop below the 202px card. Round prev/next sit at
+   the head's right edge. */
+.cfg-metrics__rec{margin-bottom:var(--sp-2xl)}
+.cfg-metrics__rec .navi-section__head .spacer{flex:1}
+.cfg-metrics__rec .metrics-rail > .metric-tile{flex:1 0 202px;width:auto}
+.cfg-rail-btn{
+  width:24px;height:24px;border-radius:50%;border:1px solid var(--b2);
+  display:grid;place-items:center;color:var(--t3);background:var(--s1);
+}
+.cfg-rail-btn:hover{color:var(--t1);border-color:var(--t3)}
 .sigs-pager__btn{display:inline-flex;padding:var(--sp-2xs);color:var(--t1)}
 .sigs-pager__btn:disabled{color:var(--t2);opacity:.7}
 .sigs-pager__box{
@@ -4481,3 +4530,230 @@ body:has(.version-badge) #proto-variants{bottom:44px}
 .pv__opts button.has-glyph.is-on{background:var(--primary-subtle);color:var(--t1);outline:1.5px solid var(--primary)}
 .pv__opts button:focus-visible{outline:2px solid var(--primary);outline-offset:1px}
 
+
+/* ======================================================= Coupa Home (625:3424)
+   Not on Clarity yet: the colours are the frame's own hex values, kept as is.
+   #2f2f2f text 1 · #6a6a6a text 2 · #268ecd link · #f37025 secondary 1 ·
+   #237c19 approve · #0061c2 review · #dfe3e5 neutral 5 · #eff0f1 background 2 ·
+   #00327d badge on · #d0d9de shortcut box · #f7f7f7 card stroke. Cards are white, 16px radius,
+   1px #f7f7f7 stroke, 0 2px 8px rgba(0,0,0,.03) — the frame's drop shadow. */
+.nav .home-link.active{background:var(--primary);color:#fff}
+
+.home-banner{position:relative;height:138px;overflow:hidden;background:#1f6fc5}
+.home-banner__art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.home-banner__inner{position:relative;height:100%;max-width:1600px;margin:0 auto;padding:14px 39px 0}
+.home-banner__hi{
+  font-family:var(--font-heading);font-weight:700;font-size:36px;line-height:48px;color:#fff;margin:0;
+}
+.home-banner__row{display:flex;align-items:center;gap:15px;margin-top:11px}
+.home-banner__search{
+  flex:0 1 558px;height:44px;border-radius:50px;background:#fff;
+  display:flex;align-items:center;gap:12px;padding:0 14px 0 12px;
+}
+.home-banner__search input{
+  flex:1;border:0;outline:0;background:transparent;min-width:0;
+  font-family:var(--font-heading);font-size:16px;line-height:24px;color:#2f2f2f;
+}
+.home-banner__search input::placeholder{color:#6a6a6a}
+.home-banner__guide{
+  display:flex;align-items:center;gap:5px;color:#fff;
+  font-family:"Poppins",var(--font-heading);font-weight:500;font-size:16px;
+}
+.home-banner__menus{position:absolute;top:20px;right:28px;display:flex;gap:16px}
+.home-banner__menus button{
+  display:flex;align-items:center;gap:4px;color:#fff;
+  font-family:var(--font-heading);font-weight:700;font-size:14px;
+}
+
+.home{display:flex;gap:20px;align-items:flex-start}
+.home__main{flex:0 1 862px;min-width:0;display:flex;flex-direction:column;gap:15px}
+.home__side{flex:1 1 0;min-width:280px;display:flex;flex-direction:column;gap:11px}
+.home-card{
+  background:#fff;border:1px solid #f7f7f7;border-radius:16px;
+  box-shadow:0 2px 8px rgba(0,0,0,.03);color:#2f2f2f;
+}
+.home-card h2{
+  font-family:var(--font-heading);font-weight:700;font-size:24px;line-height:32px;color:#2f2f2f;margin:0;
+}
+.home-card__head{display:flex;align-items:flex-start;justify-content:space-between}
+.home-card__toggle{display:grid;place-items:center;padding:6px 0 0 8px}
+.home-a{
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:13px;color:#268ecd;text-align:left;
+}
+.home-a:hover{text-decoration:underline}
+
+/* My Work */
+.home-work{padding:17px 24px 20px 18px}
+.home-work__bar{display:flex;align-items:center;justify-content:space-between;margin-top:23px}
+.home-work__tabs{display:flex;gap:19px}
+.home-work__tabs button{
+  font-family:var(--font-heading);font-weight:700;font-size:14px;color:#6a6a6a;
+  padding:0 7px 4px;position:relative;display:flex;gap:4px;align-items:flex-start;
+}
+.home-work__tabs button:first-child{padding-left:0}
+.home-work__tabs button.is-on{color:#f37025;box-shadow:inset 0 -2px 0 #f37025}
+.home-work__tabs img{margin-top:-1px}
+.home-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.home-chip{
+  height:36px;border:1px solid #dfe3e5;border-radius:12px;background:#fff;
+  display:flex;align-items:center;gap:16px;padding:8px;
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:12px;color:#2f2f2f;
+}
+.home-chip span{
+  background:#eff0f1;border-radius:12px;padding:4px 8px;
+  font-weight:700;line-height:16px;color:#6a6a6a;
+}
+.home-chip.is-on{border-color:#f37025;color:#f37025;min-width:80px;justify-content:space-between}
+.home-chip.is-on span{color:#00327d}
+.home-chip--more{width:80px;justify-content:center}
+.home-todos{
+  list-style:none;margin:20px 0 0;padding:0 14px 0 0;max-height:310px;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#e4e4e4 #f7f7f7;
+}
+.home-todos::-webkit-scrollbar{width:12px}
+.home-todos::-webkit-scrollbar-track{background:#f7f7f7;border:1px solid #e9e9e9;border-radius:8px}
+.home-todos::-webkit-scrollbar-thumb{background:#e4e4e4;border-radius:4px;border:3px solid #f7f7f7}
+.home-todo{border-top:1px solid #dfe3e5;padding:8px 0 9px}
+.home-todo:last-child{border-bottom:1px solid #dfe3e5}
+.home-todo__row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 8px}
+.home-todo__title,.home-todo__date{
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:13px;color:#2f2f2f;
+}
+.home-todo__date{color:#6a6a6a}
+.home-todo__acts{display:flex;align-items:center;gap:16px;flex:none}
+.home-todo__sub{
+  padding:2px 8px 0;font-family:var(--font-nav);font-size:12px;line-height:16px;color:#6a6a6a;
+}
+.home-todo__sub b{font-weight:700}
+.home-split{
+  width:96px;display:flex;align-items:center;justify-content:space-between;
+  border:1px solid #dfe3e5;border-radius:4px;background:#fff;padding:2px 4px 2px 12px;
+}
+.home-split button:first-child{
+  font-family:var(--font-heading);font-weight:700;font-size:12px;line-height:20px;color:#0061c2;
+}
+.home-split--approve button:first-child{color:#237c19}
+.home-split__more{display:grid;place-items:center}
+
+/* Popular Shortcuts */
+.home-shortcuts{padding:17px 18px 32px 27px}
+.home-shortcuts__list{display:flex;gap:48px;margin:21px 0 0 56px;flex-wrap:wrap}
+.home-shortcut{
+  width:132px;display:flex;flex-direction:column;align-items:center;gap:12px;
+  font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-size:14px;color:#268ecd;
+}
+.home-shortcut__ico{width:64px;height:64px;display:grid;place-items:center}
+.home-shortcut__ico.is-boxed{background:#fff;border:1px solid #d0d9de;border-radius:16px}
+.home-shortcut:hover{text-decoration:underline}
+
+/* Right rail */
+.home-announce{display:flex;align-items:center;gap:8px;padding:19px 20px}
+.home-announce span{flex:1;font-family:var(--font-heading);font-size:16px;color:#2f2f2f}
+.home-list{padding:19px 18px 40px 26px;min-height:273px}
+.home-list ul{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-direction:column;gap:19.6px}
+.home-stores{display:flex;align-items:center;justify-content:space-between;padding:20px 17px 20px 27px}
+
+@media (max-width:1100px){
+  .home{flex-direction:column}
+  .home__main,.home__side{flex:none;width:100%}
+  .home-banner__menus{display:none}
+}
+
+/* ================================================ Custom signal from Navi
+   NAVI_SIGNAL_FLOW.md. All Clarity: the in-Navi cards are the Navi Floating
+   Card (R47 625:11708): s1 surface, b2 hairline, radii/xs, space/lg inset,
+   space/sm gap; title control/large3 (16/24 bold t1), body control/regular2
+   (14/20 semibold t1), caption control/regular1 (14/20 t2). Presets are its
+   Quick access chips (primaryBold, radii/2xl, 2xs/600, t5). Buttons are
+   `.btn`; badges and the pending flag are the small Chip (`.status`). */
+body:not([data-route="home"]) #navi-tpl .navi-chip[data-ns="1"]{display:none}
+
+/* Agent picker, set: the avatar is the Clarity Avatar xsmall (initials). */
+.navi-agent--set{color:var(--t1)}
+.ns-agent-ini{
+  width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--s1);border:1px solid var(--b2);
+  font-size:var(--fs-3xs);line-height:1;font-weight:700;color:var(--t2);
+}
+
+/* Floating Card */
+.ns-card{
+  background:var(--s1);border:1px solid var(--b2);border-radius:var(--r-xs);
+  padding:var(--sp-lg);display:flex;flex-direction:column;gap:var(--sp-sm);
+  font-family:var(--font-control);font-size:var(--fs-sm);line-height:20px;color:var(--t1);
+}
+.ns-card__title{
+  display:flex;align-items:center;gap:var(--sp-xs);
+  font-size:var(--fs-md);line-height:24px;font-weight:700;color:var(--t1);
+}
+.ns-card__caption{font-weight:400;color:var(--t2)}
+.ns-card__btn{width:100%}
+
+/* Setup card: label semibold t1, value regular t2; editable values get the
+   s3 hover surface and a hairline underline rather than a coloured frame. */
+.ns-setup dl{margin:0;display:flex;flex-direction:column;gap:var(--sp-xs)}
+.ns-setup__f{display:flex;gap:var(--sp-2xs);flex-wrap:wrap}
+.ns-setup__f dt{font-weight:600;color:var(--t1)}
+.ns-setup__f dd{margin:0;color:var(--t2)}
+.ns-setup__f dd[contenteditable]{
+  border-bottom:1px dashed var(--b2);border-radius:var(--r-2xs);padding:0 var(--sp-3xs);
+  cursor:text;outline:none;
+}
+.ns-setup__f dd[contenteditable]:hover{background:var(--s3);border-bottom-color:var(--t3)}
+.ns-setup__f dd[contenteditable]:focus{background:var(--primary-subtle);border-bottom-color:var(--primary);color:var(--t1)}
+.ns-setup__hint{display:flex;align-items:center;gap:var(--sp-2xs);font-size:var(--fs-2xs);line-height:16px;color:var(--t3)}
+
+/* Badges: small Chip. Created in Navi on the AI subtle tokens; pending on amber. */
+.ns-badge{
+  background:var(--primary-subtle);border-color:var(--primary-border-transparent);color:var(--brand-subtle-text);
+  font-weight:600;white-space:nowrap;
+}
+.ns-badge .mi{color:var(--brand-subtle-text)}
+.ns-status--pending{background:var(--amber-subtle);border-color:var(--amber-border);margin-left:var(--sp-xs);vertical-align:1px}
+.signal-card__foot-meta .ns-badge{margin-right:var(--sp-2xs)}
+
+/* Agent header: breadcrumb, badge, then the actions pushed right. */
+.ns-agent-head{display:flex;align-items:center;gap:var(--sp-md);flex-wrap:wrap;margin-bottom:var(--sp-2xl)}
+.ns-agent-head .breadcrumb{margin:0;font-size:var(--fs-xl)}
+.ns-agent-head .breadcrumb b{color:var(--t1)}
+.ns-agent-head .spacer{flex:1}
+
+/* Opportunity summary bar: a card on the legacy page, actions pushed right. */
+.ns-oppbar{
+  display:flex;align-items:center;gap:var(--sp-md);flex-wrap:wrap;
+  background:var(--s1);border:1px solid var(--b2);border-radius:var(--r-xs);box-shadow:var(--shadow1);
+  padding:var(--sp-lg) var(--sp-2xl);margin:0 0 var(--sp-lg);
+}
+.ns-oppbar__rule{font-size:var(--fs-md);line-height:24px;color:var(--t1)}
+.ns-oppbar .spacer{flex:1}
+
+/* Route-level variant groups carry longer titles than "Signal 1 · …". */
+.pv__label{width:auto;min-width:150px}
+/* Configure row: the name truncates, the pending chip never does. */
+.ns-name{display:flex;align-items:center;min-width:0}
+.ns-name .cfg-tbl__link{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ns-name .ns-status--pending{flex:none}
+/* Locked until an admin approves: Clarity's disabled control. */
+tr.ns-row .switch:disabled{opacity:.4;cursor:not-allowed}
+/* On the card the badge is its glyph alone, in the community mark's slot, so
+   the footer keeps its status chip and time beside the CTA. The drawer has the
+   width for the full label. */
+.signal-card__foot-meta .ns-badge{width:24px;height:24px;padding:0;justify-content:center;margin-right:0}
+.signal-card__foot-meta .ns-badge__label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Navi Chat Bubble (R47 629:14297): body control/regular1 (14/20 t2), the
+   instance slot (here the artifact card), then a wrapping chip container,
+   space/sm apart. The chips are the product's response chips (.navi-pill--plain). */
+.ns-bubble{display:flex;flex-direction:column;gap:var(--sp-sm);min-width:250px}
+.ns-bubble > p{margin:0;font-family:var(--font-control);font-size:var(--fs-sm);line-height:20px;color:var(--t2)}
+.ns-bubble__chips{display:flex;flex-wrap:wrap;gap:var(--sp-sm)}
+.ns-bubble__chips .navi-pill{text-align:left}
+
+/* Home's Navi panel: the Grainger starter reads left-aligned like a sentence,
+   and the landing chat's last two starters are left off. */
+#navi-tpl .navi-chip[data-ns="1"]{text-align:left;justify-content:flex-start}
+body[data-route="home"] #navi-tpl .navi-chip[data-ns="hide-home"]{display:none}
+
+/* The bubble's chips are the Chat Bubble's Chip, Small (12/16 semibold, space/2xs inset
+   plus the label's space/xs), so the three presets wrap two over one. */
+.ns-bubble__chips .navi-pill{padding:var(--sp-2xs) var(--sp-md);font-size:var(--fs-2xs);line-height:16px;font-weight:600}

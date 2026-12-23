@@ -1896,11 +1896,12 @@ const byPinned = (list) => list
   .map((r) => r.s);
 
 /** The landing rail: dismissed signals drop out of it, pinned ones lead it. */
-const visibleSignals = () => byPinned(LANDING_SIGNALS.filter((s) => !sig(s).dismissed));
+const visibleSignals = () => byPinned((nsLive() ? [NS_SIGNAL] : []).concat(LANDING_SIGNALS)
+  .filter((s) => !sig(s).dismissed));
 
 /** Signals › All Signals: every signal, including dismissed ones (they have
     their own view in the rail), in the same pinned-first order as the rail. */
-const allSignals = () => byPinned(SIGNALS);
+const allSignals = () => byPinned(SIGNALS.filter((s) => !s.createdInNavi || nsLive()));
 
 /** The card and drawer's `Last Updated by:` line, assembled from by/at. */
 const metaLine = (s) => (s.by
@@ -3507,6 +3508,134 @@ SCREENS['all-signals'] = {
   },
 };
 
+/* --- Coupa Home : R47 file 7SRy1Hnzl5KqVZ8ODpI4TG, 625:3424 ---------------
+   The Coupa home page under our own header, with the house icon lit. The
+   content is the frame's, unchanged: a 138px illustrated banner (greeting,
+   search, guide link, tertiary menus) across the window, then My Work and
+   Popular Shortcuts on the left and Announcements, Help, Popular Requests and
+   Additional Stores on the right. This page has not moved to Clarity yet,
+   so its colours are the frame's own hex values (`.home` in styles.css).
+   It is where the Navi custom-signal flow will start (NAVI_SIGNAL_FLOW.md). */
+const HOME_TODOS = [
+  ['Req #9159 requires action', 'Nov 18', 'Review', 'Requested By ', 'Quinn Stark'],
+  ['Purchase Approval for Shripad Mudgal - Requisition #9161', 'Nov 26', 'Approve', 'Total ', '67.02 USD'],
+  ['Change Request for Karri Lewis - PO #5955', 'Nov 15', 'Approve', 'Justification ', '“Order Change Request”'],
+  ['Expense Approval for Sarah Share', 'Oct 31', 'Approve', 'Total ', '808.11 USD'],
+  ['Contract MDW Q2 #282 needs approval', 'Oct 30', 'Review', 'This contract needs your approval before it can be published.', ''],
+];
+const HOME_CHIPS = [['All', 29], ['Requests', 8], ['Orders', 6], ['Invoices', 5], ['Expenses', 4], ['Forms', 4]];
+const HOME_SHORTCUTS = [
+  ['Manage Delegates', 'sc-delegates.svg', false],
+  ['View Inbox', 'sc-inbox.svg', true],
+  ['View Reports', 'sc-reports.svg', false],
+  ['View Suppliers', 'sc-suppliers.svg', true],
+];
+const HOME_HELP = ['Help & FAQs', 'Virtual Assistant', 'Service Desk', 'Training', 'theSource Network'];
+const HOME_REQUESTS = ['Request Business Cards', 'Request IT Peripherals', 'Request Office Supplies',
+  'Request Virtual Card', 'Request Time Off'];
+
+const homeAsset = (f) => `assets/home/${f}`;
+const homeCollapse = (label) => `<button class="home-card__toggle" data-act="noop"
+  aria-label="Collapse ${esc(label)}"><img src="${homeAsset(label === 'My Work' ? 'chevron-down.svg' : 'chevron-down-sm.svg')}"
+  width="15" height="8" alt=""></button>`;
+
+function homeBanner() {
+  return `<section class="home-banner">
+    <img class="home-banner__art" src="${homeAsset('banner.svg')}" alt="">
+    <div class="home-banner__inner">
+      <h1 class="home-banner__hi">Good morning!</h1>
+      <div class="home-banner__row">
+        <label class="home-banner__search">
+          <img src="${homeAsset('search.svg')}" width="22.8571" height="24" alt="">
+          <input type="search" placeholder="What do you need? Start your search here"
+            aria-label="What do you need? Start your search here"></label>
+        <button class="home-banner__guide" data-act="noop">
+          <img src="${homeAsset('guide.svg')}" width="22" height="22" alt="">Not sure? Let us guide you</button>
+      </div>
+      <nav class="home-banner__menus" aria-label="Quick menus">${['Forms', 'Order Lists', 'Catalogs'].map((m) => `
+        <button data-act="noop">${esc(m)}<img src="${homeAsset(m === 'Catalogs' ? 'menu-caret-2.svg' : 'menu-caret.svg')}" width="7.61905" height="5.6" alt=""></button>`).join('')}
+      </nav>
+    </div>
+  </section>`;
+}
+
+function homeTodo([title, date, act, lead, bold]) {
+  const approve = act === 'Approve';
+  return `<li class="home-todo">
+    <div class="home-todo__row">
+      <span class="home-todo__title">${esc(title)}</span>
+      <span class="home-todo__acts">
+        <span class="home-todo__date">${esc(date)}</span>
+        <span class="home-split${approve ? ' home-split--approve' : ''}">
+          <button data-act="noop">${esc(act)}</button>
+          <button class="home-split__more" data-act="noop" aria-label="More ${esc(act)} options"><img
+            src="${homeAsset(approve ? 'split-caret-green.svg' : 'split-caret.svg')}"
+            width="${approve ? '16.5303' : '16'}" height="18" alt=""></button>
+        </span>
+      </span>
+    </div>
+    <div class="home-todo__sub">${esc(lead)}${bold ? `<b>${esc(bold)}</b>` : ''}</div>
+  </li>`;
+}
+
+SCREENS.home = {
+  nav: '',
+  home: true,
+  subnav: homeBanner,
+  render: () => `<div class="home">
+    <div class="home__main">
+      <section class="home-card home-work">
+        <div class="home-card__head"><h2>My Work</h2>${homeCollapse('My Work')}</div>
+        <div class="home-work__bar">
+          <div class="home-work__tabs" role="tablist">
+            <button role="tab" aria-selected="false" data-act="noop">Recent Activity</button>
+            <button role="tab" aria-selected="true" class="is-on" data-act="noop">To Do<img
+              src="${homeAsset('badge-dot.svg')}" width="6" height="6" alt="New items"></button>
+          </div>
+          <button class="home-a" data-act="noop">View All</button>
+        </div>
+        <div class="home-chips">${HOME_CHIPS.map(([l, n], i) => `
+          <button class="home-chip${i === 0 ? ' is-on' : ''}" data-act="noop">${esc(l)}<span>${n}</span></button>`).join('')}
+          <button class="home-chip home-chip--more" data-act="noop">More...</button>
+        </div>
+        <ul class="home-todos">${HOME_TODOS.map(homeTodo).join('')}</ul>
+      </section>
+      <section class="home-card home-shortcuts">
+        <div class="home-card__head"><h2>Popular Shortcuts</h2>${homeCollapse('Popular Shortcuts')}</div>
+        <div class="home-shortcuts__list">${HOME_SHORTCUTS.map(([l, f, boxed]) => `
+          <button class="home-shortcut" data-act="noop">
+            <span class="home-shortcut__ico${boxed ? ' is-boxed' : ''}"><img src="${homeAsset(f)}"
+              width="${boxed ? 32 : 64}" height="${boxed ? 32 : 64}" alt=""></span>${esc(l)}</button>`).join('')}
+        </div>
+      </section>
+    </div>
+    <aside class="home__side">
+      <section class="home-card home-announce">
+        <img src="${homeAsset('announce.svg')}" width="24" height="24" alt="">
+        <span>2 Announcements</span>
+        <button class="home-a" data-act="noop">View</button>
+      </section>
+      <section class="home-card home-list">
+        <div class="home-card__head"><h2>Help</h2>${homeCollapse('Help')}</div>
+        <ul>${HOME_HELP.map((l) => `<li><button class="home-a" data-act="noop">${esc(l)}</button></li>`).join('')}</ul>
+      </section>
+      <section class="home-card home-list">
+        <div class="home-card__head"><h2>Popular Requests</h2>${homeCollapse('Popular Requests')}</div>
+        <ul>${HOME_REQUESTS.map((l) => `<li><button class="home-a" data-act="noop">${esc(l)}</button></li>`).join('')}</ul>
+      </section>
+      <section class="home-card home-stores">
+        <h2>Additional Stores</h2>
+        <img src="${homeAsset('chevron-right.svg')}" width="8" height="14" alt="">
+      </section>
+    </aside>
+  </div>
+  <button class="navi-fab" data-act="navi-tpl" aria-label="Open Navi" aria-controls="navi-panel"
+    aria-expanded="${naviTplOpen()}">
+    <img class="navi-fab__mark" src="assets/navi-sparkle.svg" alt="" width="32" height="32">
+    <span class="navi-fab__label">Navi</span>
+  </button>`,
+};
+
 /* --- Configure (user) : 37:16689 / 37:16814 / 37:21019 ------------------ */
 const CONFIGURE_TABS = (variant) => variant === 'alt'
   ? [{ label: 'Preferences', route: 'configure-preferences-alt' },
@@ -3522,7 +3651,8 @@ function configureHead(current, variant) {
       <a href="#/admin-signals" data-act="go" data-arg="admin-signals">Spend Pulse Setup</a>
       <span class="sep">/</span><span>Configure</span></nav>
     <div class="page-head">
-      <button class="back" data-act="back" aria-label="Back">${mi('arrow_back')}</button>
+      <button class="back" data-act="go" data-arg="landing"
+        aria-label="Back to Spend Pulse">${mi('arrow_back')}</button>
       <h1>Configure</h1><span class="spacer"></span>
       ${btn('History', { kind: 'secondary', act: 'overlay', arg: 'history', icon: 'history' })}
     </div>
@@ -3619,40 +3749,112 @@ function signalsTableScreen({ head, subtitle, sourceCol, variant, admin }) {
             cell(esc(desc), 'clip'),
             cell(`<button class="link">${admin ? 'Manage' : 'Configure'}</button>`),
           ],
-        })))}
+        })).concat(nsExists() ? [{ attrs: ' class="ns-row"', cells: [
+          cell(nsSignalSwitch(true)),
+          cell(`<span class="row-link" data-act="go" data-arg="agent-navi-signal">${esc(NS_NAME)}</span>${nsPendingChip()}`, 'name'),
+          cell('Agent Studio'), cell(esc(NS_DESC), 'clip'),
+          cell('<button class="link" data-act="go" data-arg="agent-navi-signal">Manage</button>'),
+        ] }] : []))}
       ${pager('Showing 1 -8 out of 8', 'Page 1 of 24')}
     </div>`;
 }
 
-const userSignals = (variant) => signalsTableScreen({
-  head: configureHead(variant === 'alt' ? 'configure-signals-alt' : 'configure-signals', variant),
-  subtitle: 'Enable or disable signals relevant to you.',
-  sourceCol: 'Product', variant, admin: false,
-});
+/* Configure › Signals, as 7827:16963 draws it: no Actions column, the table
+   inset in the card with a plain header row (sort glyphs on name, product and
+   description), names in body text, each description on one clipped line, and
+   the first / previous / page box / next / last pager. The BLS row is the
+   user's configured alert (ALERTS[0]), not the catalogue's type name — the
+   frame names the series and its trigger. The admin page keeps the shared
+   table above. */
+function userSignals(variant) {
+  const [series, seriesName, , pct, months] = ALERTS[0];
+  const th = (label, sort) => `<th>${esc(label)}${sort ? mi('swap_vert', 'mi--xs sigs-sort') : ''}</th>`;
+  const rows = SIGNAL_CATALOGUE.map(([name, product, desc, , flag], i) => {
+    const bls = flag === 'bls';
+    const label = bls ? `${series} | ${seriesName}` : name;
+    const text = bls
+      ? `Triggers alert when price changes by ${pct}% in ${months} Months. ${desc}`
+      : desc;
+    return `<tr>
+      <td><button class="switch${state.signalToggles[i] ? ' on' : ''}" role="switch"
+        aria-checked="${state.signalToggles[i]}" aria-label="Enable ${esc(label)}"
+        data-act="toggle-signal" data-arg="${i}:modal"></button></td>
+      <td class="cfg-sigs__name">${bls && !state.blsSignalOn
+        ? `<span class="info-i" data-tipkey="bls-warning" tabindex="0" role="button"
+             aria-label="Why is this disabled">${mi('warning', 'mi--sm')}</span> ` : ''}<span
+        class="cfg-tbl__link" data-act="go" data-arg="configure-preferences-alt"
+        title="${esc(label)}">${esc(label)}</span></td>
+      <td>${esc(product)}</td>
+      <td class="cfg-sigs__desc" title="${esc(text)}">${esc(text)}</td>
+    </tr>`;
+  }).join('') + (nsExists() ? `<tr class="ns-row">
+      <td>${nsSignalSwitch(false)}</td>
+      <td class="cfg-sigs__name"><div class="ns-name"><span class="cfg-tbl__link" data-act="go"
+        data-arg="agent-navi-signal" title="${esc(NS_NAME)}">${esc(NS_NAME)}</span>${nsPendingChip()}</div></td>
+      <td>Agent Studio</td>
+      <td class="cfg-sigs__desc" title="${esc(NS_DESC)}">${esc(NS_DESC)}</td>
+    </tr>` : '');
+  return `
+    ${configureHead(variant === 'alt' ? 'configure-signals-alt' : 'configure-signals', variant)}
+    <div class="table-wrap cfg-tbl cfg-sigs">
+      <div class="table-wrap__head"><h3>Signals</h3>${searchbox('Search Signals')}</div>
+      <div class="table-wrap__note">Enable or disable signals relevant to you.</div>
+      <div class="table-scroll"><table class="tbl">
+        <colgroup><col class="cfg-sigs__c-on"><col class="cfg-sigs__c-name">
+          <col class="cfg-sigs__c-prod"><col></colgroup>
+        <thead><tr>${th('Enable')}${th('Signal Name', 1)}${th('Product', 1)}${th('Description', 1)}</tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      ${sigsPager(SIGNAL_CATALOGUE.length + (nsExists() ? 1 : 0))}
+    </div>`;
+}
 SCREENS['configure-signals'] = { nav: 'Spend Pulse', render: () => userSignals('main') };
 SCREENS['configure-signals-alt'] = { nav: 'Spend Pulse', render: () => userSignals('alt') };
 
+/* Configure › Metrics, as 7827:18626 draws it: the Navi-Recommended panel is
+   the same AI-bordered section and card-pin tiles as the Metrics drawer
+   (37:25281), with round prev/next buttons that scroll the rail. All Metrics
+   loses its enable switches. Its Actions column is the pin, as in the drawer,
+   and it reads from the same `state.metricPins`, so pinning here changes the
+   landing widget. The table uses the Configure › Signals table style:
+   plain header row, inset rows, current value right-aligned. */
 function metricsScreen(variant) {
+  const unitLabel = (u) => u.replace(/\s*\(/, ' (');
+  const th = (label, cls) => `<th${cls ? ` class="${cls}"` : ''}>${esc(label)}</th>`;
+  const rows = ALL_METRICS.map(([name, type, unit, cur], i) => {
+    const m = METRICS_BY_ID[`all-metric-${i}`];
+    return `<tr>
+      <td class="cfg-tbl__clip"><span class="cfg-tbl__link" data-act="overlay"
+        data-arg="metric-info:all-metric-${i}">${esc(name)}</span></td>
+      <td>${esc(type)}</td>
+      <td>${esc(unitLabel(unit))}</td>
+      <td class="cfg-tbl__num">${esc(cur)}</td>
+      <td><button class="link cfg-tbl__view">View</button></td>
+      <td class="cfg-tbl__act">${metricPin(m, 'cell')}</td>
+    </tr>`;
+  }).join('');
   return `
     ${configureHead(variant === 'alt' ? 'configure-metrics-alt' : 'configure-metrics', variant)}
-    <section class="section">
-      <div class="section__head"><h4>Navi-Recommended Metrics (05)</h4></div>
-      <div class="grid-metrics">${RECOMMENDED_METRICS.map((m) => metricTile(m, true)).join('')}</div>
+    <section class="navi-section cfg-metrics__rec">
+      <div class="navi-section__head">
+        ${mi('auto_awesome', 'mi--lg mi--ai')}
+        <h4>Navi-Recommended Metrics (${String(RECOMMENDED_METRICS.length).padStart(2, '0')})</h4>
+        <span class="spacer"></span>
+        <button class="cfg-rail-btn" data-act="metrics-rail-scroll" data-arg="-1"
+          aria-label="Previous metrics">${mi('chevron_left', 'mi--sm')}</button>
+        <button class="cfg-rail-btn" data-act="metrics-rail-scroll" data-arg="1"
+          aria-label="Next metrics">${mi('chevron_right', 'mi--sm')}</button>
+      </div>
+      <div class="metrics-rail">${RECOMMENDED_METRICS.map(metricTilePin).join('')}</div>
     </section>
-    <div class="table-wrap">
+    <div class="table-wrap cfg-tbl cfg-metrics">
       <div class="table-wrap__head"><h3>All Metrics</h3>${searchbox('Search Metrics')}</div>
-      ${table(['Indicator Name', 'Metric Type', 'Unit of Measure', 'Current Value', 'Formula', 'Actions'],
-        ALL_METRICS.map(([name, type, unit, cur], i) => ({
-          cells: [
-            cell(`<span class="row-link" data-act="overlay" data-arg="metric-info:all-metric-${i}"
-              >${esc(name)}</span>`, 'name'),
-            cell(esc(type)), cell(esc(unit)), cell(esc(cur)),
-            cell('<button class="link">View</button>'),
-            cell(`<button class="switch on" role="switch" aria-checked="true"
-              aria-label="Enable ${esc(name)}" data-act="noop"></button>`),
-          ],
-        })))}
-      ${pager()}
+      <div class="table-scroll"><table class="tbl">
+        <colgroup><col class="cfg-metrics__c-name"><col class="cfg-metrics__c-type"><col>
+          <col class="cfg-metrics__c-val"><col class="cfg-metrics__c-formula"><col class="cfg-metrics__c-act"></colgroup>
+        <thead><tr>${th('Indicator Name')}${th('Metric Type')}${th('Unit of Measure')}${
+  th('Current Value', 'cfg-tbl__num')}${th('Formula')}${th('Actions', 'cfg-tbl__act')}</tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      ${sigsPager(ALL_METRICS.length)}
     </div>`;
 }
 SCREENS['configure-metrics'] = { nav: 'Spend Pulse', render: () => metricsScreen('main') };
@@ -3952,6 +4154,13 @@ const draftName = () => state.agentEdits.name.trim() || FRAG_AGENT.copyName;
 const draftInstructions = () => state.agentEdits.instructions
   || FRAG_AGENT.instructions.map((s, i) => `${i + 1}. ${s}`).join('\n');
 
+/** The library's rows: the Navi-created agent and your copy lead, then AGENTS. */
+const agentRows = () => (nsExists() ? [[NS_AGENT_NAME, 'Jason Wills', 'Spend Analysis', nsAgentStatus(),
+  'Weekly', 'agent-navi-signal']] : [])
+  .concat(state.agentCopied ? [[draftName(), 'Jason Wills', 'Spend Analysis',
+    state.agentRun ? 'Active' : 'Draft', 'Monthly', 'agent-copy']] : [])
+  .concat(AGENTS);
+
 SCREENS['agent-studio'] = {
   nav: 'Agent Studio',
   render: () => `
@@ -3962,11 +4171,9 @@ SCREENS['agent-studio'] = {
       and raising signals. Built-in agents can be copied and refined for your own categories.</p>
     <div class="table-wrap">
       <div class="table-wrap__head"><h3>All Agents</h3>
-        <span class="muted">Showing ${AGENTS.length + (state.agentCopied ? 1 : 0)} agents</span></div>
+        <span class="muted">Showing ${agentRows().length} agents</span></div>
       ${table(['Agent', 'Owner', 'Domain', 'Status', 'Schedule', 'Actions'],
-        (state.agentCopied ? [[draftName(), 'Jason Wills', 'Spend Analysis',
-          state.agentRun ? 'Active' : 'Draft', 'Monthly', 'agent-copy']] : [])
-          .concat(AGENTS).map(([name, owner, domain, status, freq, route]) => ({
+        agentRows().map(([name, owner, domain, status, freq, route]) => ({
             cells: [
               cell(route
                 ? `<span class="row-link" data-act="go" data-arg="${route}">${esc(name)}</span>`
@@ -3980,8 +4187,7 @@ SCREENS['agent-studio'] = {
                 : '<button class="link" data-act="noop">Open</button>'),
             ],
           })))}
-      ${pager(`Showing 1 - ${AGENTS.length + (state.agentCopied ? 1 : 0)} out of ${
-        AGENTS.length + (state.agentCopied ? 1 : 0)}`, 'Page 1 of 1')}
+      ${pager(`Showing 1 - ${agentRows().length} out of ${agentRows().length}`, 'Page 1 of 1')}
     </div>`,
 };
 
@@ -4147,8 +4353,7 @@ function autosizeAgentInputs() {
 
 /** Agent Configuration, in whichever state the page is in: prose in the view
     mode, the same three fields as controls in the draft. */
-function agentCfgHTML(draft) {
-  const A = FRAG_AGENT;
+function agentCfgHTML(draft, A = FRAG_AGENT) {
   if (!draft) {
     return `<section class="card agent-cfg">
       <h4>Agent Configuration</h4>
@@ -4173,8 +4378,7 @@ function agentCfgHTML(draft) {
 }
 
 /** The collapsible blocks under Agent Configuration, shared by both states. */
-function agentBlocksHTML() {
-  const A = FRAG_AGENT;
+function agentBlocksHTML(A = FRAG_AGENT) {
   return `
     ${agentBlock('Knowledge', ['Type', 'Name'], A.knowledge)}
 
@@ -4187,7 +4391,7 @@ function agentBlocksHTML() {
       </div>`,
     })}
 
-    ${agentBlock('Triggers', ['Type', 'Details'], A.triggers, { action: true })}
+    ${agentBlock('Triggers', A.triggerCols || ['Type', 'Details'], A.triggers, { action: true })}
 
     ${agentBlock('Agents', ['Type', 'Name'], A.agents)}`;
 }
@@ -5538,8 +5742,10 @@ function oppRows() {
   /* Newest first, then largest — the order a workbench a few agents write to
      reads in, rather than one neat run of amounts. */
   const t = (d) => new Date(d).getTime();
-  return frag.concat(off, others).sort((a, b) => t(b.created) - t(a.created) || b.value - a.value)
+  const rows = frag.concat(off, others).sort((a, b) => t(b.created) - t(a.created) || b.value - a.value)
     .map((r, i) => ({ ...r, id: `opp-${i}`, amount: oppAmount(r.value) }));
+  /* Navi signal (Step 5b): its opportunity leads while the variant is on. */
+  return (NS.opp && nsLive() ? [nsOppRow()] : []).concat(rows);
 }
 
 /* The three fields an opportunity relates on (Combined Opportunities,
@@ -6641,6 +6847,7 @@ SCREENS['opp-details'] = {
   subnav: () => reportsSubnav('Opportunities'),
   render: () => {
     const row = oppRowById(state.oppDetailFor);
+    if (row.navi) return nsOppDetailsHTML(row);
     const lines = oppLines(row);
     const extra = OPP_TYPE_COLS[row.type];
     const region = row.region === 'None' ? 'North America' : row.region;
@@ -6845,7 +7052,7 @@ function sdHeadBlock(s, st, title) {
          chip and time under it. -->
     ${dataSourceMark(s, true) ? `<div class="sd-meta">${sourceMark(s)}${communityMark(s)}${dataSourceMark(s, true)}</div>
     <div class="sd-meta">${statusChip(st.status)}<span class="ago">${esc(s.ago)}</span></div>`
-    : s.source && s.source.label ? `<div class="sd-meta">${sourceMark(s)}<span class="ds-text">Data source: ${esc(s.source.name)}</span></div>
+    : s.source && s.source.label ? `<div class="sd-meta">${sourceMark(s)}<span class="ds-text">${esc(s.source.text || `Data source: ${s.source.name}`)}</span></div>
     <div class="sd-meta">${domainChip(s)}${statusChip(st.status)}<span class="ago">${esc(s.ago)}</span></div>`
     : `<div class="sd-meta">${sourceMark(s)}${communityMark(s)}${domainChip(s)}${statusChip(st.status)}
       <span class="ago">${esc(s.ago)}</span></div>`}
@@ -7322,6 +7529,7 @@ const VARIANT_GROUPS = [
 function syncVariants() {
   const top = overlayStack[overlayStack.length - 1];
   const groups = VARIANT_GROUPS.filter((g) => {
+    if (g.routes) return !top && g.routes.includes(currentRoute) && (!g.when || g.when());
     const s = signalById(g.signal);
     if (!s) return false;
     if (!top) return currentRoute === 'landing';
@@ -7338,9 +7546,14 @@ function syncVariants() {
   }
   /* Numbered by the signal's place in the authored rail, as the demo refers
      to them ("signal 1", "signal 3"). */
-  const num = (id) => LANDING_SIGNALS.findIndex((x) => x.id === id) + 1;
+  /* By the card's place on the rail as it stands, so a signal that joins it
+     (the Navi one) does not leave the labels pointing one card off. */
+  const num = (id) => {
+    const at = visibleSignals().findIndex((x) => x.id === id);
+    return at > -1 ? at + 1 : LANDING_SIGNALS.findIndex((x) => x.id === id) + 1;
+  };
   el.innerHTML = `<div class="pv__head"><b>Prototype variants</b><span>Not to be developed</span></div>
-    ${groups.map((g) => `<div class="pv__row"><span class="pv__label">Signal ${num(g.signal)} · ${esc(g.label)}</span>
+    ${groups.map((g) => `<div class="pv__row"><span class="pv__label">${g.title ? esc(typeof g.title === 'function' ? g.title(num) : g.title) : `Signal ${num(g.signal)} · ${esc(g.label)}`}</span>
       <div class="pv__opts">${g.options().map((o) => `<button class="${o.on ? 'is-on' : ''}${o.glyph ? ' has-glyph' : ''}"
         data-act="${o.act}" data-arg="${o.k}" aria-pressed="${o.on}">${o.glyph || ''}<span>${esc(o.label)}</span></button>`).join('')}</div></div>`).join('')}`;
 }
@@ -8729,8 +8942,12 @@ function naviHeadHTML(kind) {
     </div>
     ${float ? `<div class="navi-head__row">
       <button class="navi-icon" aria-label="Menu">${mi('menu', 'mi--sm')}</button>
-      <span class="navi-agent"><span class="navi-agent__dot"></span>
-        <span class="navi-agent__label">Explore agents</span>
+      ${naviChat.flow && naviChat.flow.agent
+    ? `<span class="navi-agent navi-agent--set"><span class="ns-agent-ini">${esc(naviChat.flow.agent
+      .split(' ').map((w) => w[0]).join(''))}</span>
+        <span class="navi-agent__label">${esc(naviChat.flow.agent)}</span>`
+    : `<span class="navi-agent"><span class="navi-agent__dot"></span>
+        <span class="navi-agent__label">Explore agents</span>`}
         ${mi('arrow_drop_down', 'mi--sm')}</span>
       <button class="navi-icon" aria-label="New chat">${mi('edit_square', 'mi--sm')}</button>
     </div>` : ''}
@@ -8752,6 +8969,7 @@ function naviMsgsHTML() {
     is a thing that is happening, not a thing that was said, so it stands while
     it is the last message and goes when the answer it was working on lands. */
 function naviMsgHTML(m, last) {
+  if (NS_KINDS[m.k]) return NS_KINDS[m.k](m, last);
   switch (m.k) {
     /* A signal's ask carries no attachment: its context travels in the
        sentence. */
@@ -9161,7 +9379,7 @@ function naviArtCardHTML(m) {
 function naviArtifacts() {
   return naviChat.beats.slice(0, naviChat.step + 1)
     .reduce((all, b) => all.concat(b.msgs || []), [])
-    .filter((m) => m.k === 'artifact')
+    .flatMap((m) => (m.k === 'artifact' ? [m] : m.art && m.art.k === 'artifact' ? [m.art] : []))
     .reverse();
 }
 
@@ -9171,6 +9389,7 @@ function naviArtifacts() {
     artifact can be reopened from the rail long after its message scrolled by. */
 function naviArtBodyHTML(art) {
   const [kind, a, b] = String(art || '').split(':');
+  if (kind === 'ns-grainger') return nsArtBody();
   const ev = seSourcing();
   const lines = ev.lines || [];
   if (kind === 'bid') {
@@ -9318,8 +9537,9 @@ function markOpenSignalViewed(silent) {
 
 function renderNav() {
   $('#nav-row').innerHTML =
-    `<a class="home-link" href="#/landing" data-act="go" data-arg="landing"
-      aria-label="Home">${mi('home', 'mi--sm')}</a>`
+    `<a class="home-link${currentRoute === 'home' ? ' active' : ''}" href="#/home" data-act="go"
+      data-arg="home" aria-label="Home"${currentRoute === 'home' ? ' aria-current="page"' : ''}
+      >${mi('home', 'mi--sm')}</a>`
     + NAV.map((n) => {
       const active = SCREENS[currentRoute] && SCREENS[currentRoute].nav === n.label;
       return `<a href="${n.route ? `#/${n.route}` : '#/landing'}"
@@ -9346,6 +9566,7 @@ function renderScreen() {
   /* A `bare` screen belongs to another product (Category Strategy) and brings
      its own chrome, so the Spend Pulse top bar and menu step aside. */
   document.body.classList.toggle('is-bare', !!screen.bare);
+  document.body.dataset.route = currentRoute;
   const replay = trendsDrawnFor !== currentRoute;
   const plotReplay = replayPlot || plotDrawnFor !== currentRoute;
   /* A screen's secondary nav belongs to the window, not to the page: it renders
@@ -9376,7 +9597,7 @@ function routeFromHash() {
   const raw = (location.hash || '').replace(/^#\/?/, '');
   const [route, ov] = raw.split('~');
   currentRoute = SCREENS[route] ? route : 'landing';
-  if (currentRoute !== 'landing') naviTplClose();
+  if (currentRoute !== 'landing' && currentRoute !== 'home') naviTplClose();
   /* The chat is transient — it is not in the hash, so a Back out of the route
      it was opened from would otherwise leave it floating over a page it has
      nothing to do with. It belongs to one route at a time (`naviChat.route`),
@@ -9760,6 +9981,13 @@ const ACTIONS = {
       Also carries data-stop, so it never opens the metric info modal. The
       landing page repaints behind the drawer, and the drawer re-renders in
       place so both pin glyphs for the same metric stay in step. */
+  /** Configure › Metrics: step the Navi-Recommended rail one tile at a time. */
+  'metrics-rail-scroll': (arg, el) => {
+    const rail = el.closest('.navi-section')?.querySelector('.metrics-rail');
+    const tile = rail?.querySelector('.metric-tile');
+    if (rail && tile) rail.scrollBy({ left: Number(arg) * (tile.offsetWidth + 16), behavior: 'smooth' });
+  },
+
   'pin-metric': (arg) => {
     const m = METRICS_BY_ID[arg];
     if (!m) return;
@@ -10808,6 +11036,441 @@ window.addEventListener('resize', () => {
   if (naviChat.flow) naviLayer.style.setProperty('--navi-top', `${naviTop()}px`);
 });
 window.addEventListener('hashchange', routeFromHash);
+
+/* ===========================================================================
+   Custom signal from Navi (NAVI_SIGNAL_FLOW.md)
+   Home › Navi › "Show me off-contract MRO spend with Grainger…" hands off from
+   the template chat to this app's own chat, which runs the flow:
+     1–2  Analytics Agent answers with a chart, then offers to keep watching.
+     3    The setup card: fields edited in place; Activate (admin/builder) or
+          Submit for approval (standard user); Edit in Agent Studio.
+     4    The agent lands in Agent Studio (copied from Supplier Fragmentation)
+          and the signal joins Configure › Signals and Setup › Signals.
+     5    Once live, a tile leads the landing rail; View Results opens the
+          opportunity behind it (behind the Opportunity details variant).
+   Role and the opportunity-screen change are Prototype variants, not product.
+   ========================================================================= */
+const NS = {
+  stage: 'idle', // idle → drafted → live | pending (→ live once an admin approves)
+  enabled: false,
+  role: 'admin', // admin: Admin or builder · user: Standard user
+  opp: true, // Prototype variant: the Step 5 changes to the opportunity screens
+  fields: null,
+};
+const NS_FIELDS = () => ({
+  scope: 'Grainger (USA) · MRO · off-contract only',
+  rule: 'monthly spend over $10,000',
+  checks: 'weekly, Mondays 6 AM',
+  notify: 'Spend Pulse feed and email, MRO category managers',
+});
+NS.fields = NS_FIELDS();
+const NS_ASK = 'Show me off-contract MRO spend with Grainger for the last 6 months';
+/* The landing chat's last two starters, left off Home's panel. */
+const NS_HOME_HIDE = ['Is the Bulk Solvent price drop worth acting on?', "What's delaying the Apex Chemicals shipment?"];
+const NS_NAME = 'Grainger MRO off-contract';
+const NS_AGENT_NAME = 'Grainger MRO Off-Contract Monitor';
+const NS_DESC = 'Alerts when Grainger (USA) MRO off-contract spend tops $10,000 in a month. '
+  + 'Created from Navi; checked weekly, Mondays 6 AM.';
+/* The six months the Analytics Agent charts, about $11K each, against the $10K rule. */
+const NS_MONTHS = [['Jun', 10920], ['Jul', 11240], ['Aug', 10610], ['Sep', 11350], ['Oct', 10980], ['Nov', 11480]];
+/* The evidence on the opportunity, as the Step 5 slide lists it. */
+const NS_LINES = [
+  ['90171', '08/14/2026', 1919.38], ['90170', '08/14/2026', 1912.42], ['89216', '07/14/2026', 1989.79],
+  ['89215', '07/14/2026', 1856.04], ['89214', '07/14/2026', 1853.73], ['89213', '07/14/2026', 1837.54],
+  ['89200', '07/14/2026', 1937.44], ['89199', '07/14/2026', 1911.68], ['89194', '07/14/2026', 1887.11],
+];
+const NS_OPP_ID = 'opp-navi-grainger';
+/* The chart travels as an artifact: Navi chat does not draw charts inline,
+   the card opens it in the full-view Navi (naviArtifactHTML). */
+const NS_ART = { k: 'artifact', art: 'ns-grainger', title: 'Off-Contract MRO Spend: Grainger (USA)', sub: 'Bar Chart' };
+const nsLive = () => NS.stage === 'live' && NS.enabled;
+const nsExists = () => NS.stage === 'live' || NS.stage === 'pending';
+const nsBadge = (label = 'Created in Navi') => `<span class="status ns-badge" title="${label}">${mi('auto_awesome', 'mi--xs')}<span class="ns-badge__label">${label}</span></span>`;
+
+function nsReset() {
+  state.signals[NS_SIGNAL.id] = nsSignalState();
+  NS.stage = 'idle';
+  NS.enabled = false;
+  NS.fields = NS_FIELDS();
+}
+
+/* --- the chat ----------------------------------------------------------- */
+NAVI_FLOWS['custom-signal'] = {
+  agent: 'Analytics Agent',
+  beats: [
+    { hold: 1400, msgs: [{ k: 'me', text: NS_ASK }] },
+    { hold: 2600, msgs: [{ k: 'work', agent: 'Analytics Agent' }] },
+    { msgs: [{ k: 'ns-watch', art: NS_ART }] },
+  ],
+};
+
+function nsStart() {
+  naviTplClose();
+  nsReset();
+  openNaviChat('custom-signal');
+}
+
+/** The artifact: six months against the dashed $10K rule, in the full view. */
+function nsArtBody() {
+  return {
+    sub: 'Monthly off-contract MRO spend with Grainger (USA), June to November 2026, against a $10K a month line',
+    body: dashBarChart({ bars: NS_MONTHS.map(([m, v]) => [m, v, `$${(v / 1000).toFixed(1)}K`]),
+      yMax: 12000, yTicks: [[1, '12K'], [0.75, '9K'], [0.5, '6K'], [0.25, '3K'], [0, '0']],
+      yTitle: 'Off-contract spend (USD)', xTitle: 'Month', ref: 10000,
+      label: 'Off-contract MRO spend per month' })
+      + dashLegend([['Off-Contract Spend', DASH_BLUE, 'bar'], ['$10K a month', DASH_REF, 'line']]),
+  };
+}
+
+const NS_PRESETS = ['Alert if over $10K a month', 'Flag new off-contract POs', 'Weekly digest to my team'];
+
+/** Step 2, as Navi's Chat Bubble (R47 629:14297): body copy, the artifact in
+    its instance slot, then the chips. The chips are offers, so they stand only
+    while the bubble is the last message; what was picked is in the thread as
+    the reader's reply. Only the first preset runs; the other two are shown. */
+function nsWatchHTML(m, last) {
+  return `<div class="ns-bubble">
+    <p>Grainger (USA) off-contract MRO spend recurs at about $11K a month, over $10K in each of
+      the last 6 months. Want Spend Pulse to watch this?</p>
+    ${m.art ? naviArtCardHTML(m.art) : ''}
+    ${last ? `<div class="ns-bubble__chips">${NS_PRESETS.map((p, i) => `<button class="navi-pill navi-pill--plain"
+      data-act="${i === 0 ? 'ns-preset' : 'ns-preset-preview'}" data-arg="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+/** The reply once the signal is sent: a Chat Bubble whose chips go to where
+    the signal now lives. */
+function nsDoneHTML(m, last) {
+  const live = m.stage === 'live';
+  const chips = live
+    ? [['Open in Spend Pulse', 'landing'], ['View in Agent Studio', 'agent-navi-signal']]
+    : [['View in Configure', 'configure-signals'], ['View in Agent Studio', 'agent-navi-signal']];
+  return `<div class="ns-bubble">
+    <p>${live
+    ? 'Your signal is live. Grainger MRO off-contract now runs weekly, Mondays 6 AM, and its tiles land in your Spend Pulse feed.'
+    : 'Sent for approval. Your Spend Pulse admin switches it on from Setup › Signals; it stays off until then.'}</p>
+    ${last ? `<div class="ns-bubble__chips">${chips.map(([label, route]) => `<button class="navi-pill navi-pill--plain"
+      data-act="go" data-arg="${route}">${esc(label)}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
+
+/** Step 3: what the signal will do, every field editable in place, and the
+    one action the reader's role allows. */
+function nsSetupHTML() {
+  const open = NS.stage === 'drafted';
+  const row = (k, label) => `<div class="ns-setup__f"><dt>${label}:</dt>
+    <dd${open ? ` contenteditable="plaintext-only" spellcheck="false" data-nsf="${k}"
+      title="Click to edit" aria-label="${label}"` : ''}>${esc(NS.fields[k])}</dd></div>`;
+  return `<div class="ns-card ns-setup">
+    <b class="ns-card__title">New signal: Grainger MRO off-contract over $10K a month</b>
+    <dl>${row('scope', 'Scope')}${row('rule', 'Rule')}${row('checks', 'Checks')}${row('notify', 'Notify')}</dl>
+    ${open ? `<span class="ns-setup__hint">${mi('edit', 'mi--xs')}Click any field to edit it.</span>
+      ${NS.role === 'admin'
+    ? btn('Activate signal', { kind: 'primary', act: 'ns-activate', cls: 'ns-card__btn' })
+    : btn('Submit for approval', { kind: 'primary', act: 'ns-submit', cls: 'ns-card__btn' })}
+      ${btn('Edit in Agent Studio', { kind: 'outline', act: 'go', arg: 'agent-navi-signal', cls: 'ns-card__btn' })}` : ''}
+  </div>`;
+}
+
+const NS_KINDS = {
+  'ns-watch': (m, last) => nsWatchHTML(m, last),
+  'ns-setup': () => nsSetupHTML(),
+  'ns-done': (m, last) => nsDoneHTML(m, last),
+};
+
+/* --- Step 4a: the agent in Agent Studio ---------------------------------- */
+const NS_AGENT = {
+  ...FRAG_AGENT,
+  name: NS_AGENT_NAME,
+  blurb: 'Watches Grainger (USA) MRO off-contract spend and raises a Spend Pulse signal '
+    + 'when a month tops $10K.',
+  expertise: 'You are an autonomous spend agent designed to detect and flag opportunities '
+    + 'where there is supplier fragmentation for the commodities.',
+  instructions: 'Watch Grainger (USA) MRO off-contract spend. Signal when a month tops $10K.',
+  meta: [
+    ['Version', '1.0'],
+    ['Last Updated By', 'Jason Wills'],
+    ['Last Updated', 'Dec 7, 2026 6:00 AM'],
+    ['Agent Type', 'Autonomous'],
+    ['Model', FRAG_AGENT.model],
+    ['Creator', 'Created from Navi by Jason Wills'],
+    ['Copied From', FRAG_AGENT.name],
+  ],
+  knowledge: [['Report', 'Spend by Supplier: MRO']],
+  tools: [['Coupa Action', 'Create Spend Pulse Signals']],
+  triggerCols: ['Frequency', 'Start Date', 'End Date', 'Time'],
+  triggers: [['Weekly', '12/07/2026', 'None', '6:00 AM']],
+  agents: [['Agent', 'Analytics Agent']],
+};
+
+const nsAgentStatus = () => (NS.stage === 'live' ? 'Active' : NS.stage === 'pending' ? 'Pending approval' : 'Draft');
+
+SCREENS['agent-navi-signal'] = {
+  nav: 'Agent Studio',
+  render: () => {
+    const A = NS_AGENT;
+    const st = nsAgentStatus();
+    return `
+    <div class="ns-agent-head">
+      <nav class="breadcrumb">
+        <a href="#/agent-studio" data-act="go" data-arg="agent-studio">Agents</a>
+        <span class="sep">/</span><b>${esc(A.name)}</b></nav>
+      ${nsBadge('Created from Navi')}
+      <span class="spacer"></span>
+      ${btn('Export', { kind: 'outline', sm: true, act: 'noop' })}
+      ${btn('Copy', { kind: 'outline', sm: true, act: 'noop' })}
+      ${btn('Test', { kind: 'outline', sm: true, act: 'noop' })}
+      ${btn(st === 'Active' ? 'Deactivate' : 'Activate', { kind: 'outline', sm: true, act: 'noop' })}
+    </div>
+    <div class="agent-view">
+      <aside class="agent-side">
+        <section class="card agent-id">
+          <div class="agent-id__hero"><span class="agent-id__pattern" aria-hidden="true"></span></div>
+          <div class="agent-id__avatar"><img src="assets/agent-sparkle.svg" alt="" width="66" height="57"></div>
+          <div class="agent-id__body">
+            <span class="status status--${st === 'Active' ? 'completed' : 'viewed'}">${esc(st)}</span>
+            <h3>${esc(A.name)}</h3>
+            <p>${esc(A.blurb)}</p>
+          </div>
+        </section>
+        <section class="card agent-meta">
+          ${A.meta.map(([label, value]) => agentField(label, value)).join('')}
+        </section>
+      </aside>
+      <div class="agent-main">
+        ${agentCfgHTML(false, A)}
+        ${agentBlocksHTML(A)}
+      </div>
+    </div>`;
+  },
+};
+
+/* --- Step 4b: the row in Configure › Signals and Setup › Signals ----------- */
+function nsSignalSwitch(admin) {
+  const locked = NS.stage === 'pending' && !admin && NS.role !== 'admin';
+  return `<button class="switch${NS.enabled ? ' on' : ''}" role="switch" aria-checked="${NS.enabled}"
+    aria-label="Enable ${esc(NS_NAME)}" data-act="ns-toggle"
+    ${locked ? 'disabled title="Waiting for your Spend Pulse admin to approve it"' : ''}></button>`;
+}
+const nsPendingChip = () => (NS.stage === 'pending'
+  ? ' <span class="status ns-status--pending">Pending approval</span>' : '');
+
+/* --- Step 5a: the signal ----------------------------------------------------
+   A signal like any other once live: the rail's card, the generic Signal
+   Details drawer, pin, Mark As Completed and Dismiss. `createdInNavi` puts
+   the badge where the community mark goes. The drawer copy is assumed data,
+   consistent with the chart and the opportunity, until the real copy lands. */
+const NS_SIGNAL = {
+  id: 'navi-grainger', createdInNavi: true,
+  /* The provider slot, as Semantic Visions uses it: the square plate on the
+     card, and the plate with its own line in the drawer. */
+  source: { logo: 'assets/navi-source-mark.svg', name: 'Created in Navi', label: true, text: 'Created in Navi' },
+  title: 'Off-Contract Threshold Exceeded',
+  body: 'Grainger (USA) MRO off-contract spend hit $11,480 in November, over your $10K a month rule.',
+  navi: 'Navi suggests reviewing the 9 repeat POs behind it and taking Grainger MRO to a sourcing event.',
+  status: 'New', ago: 'Just now', cta: 'View Opportunity',
+  by: 'Jason Wills', at: 'Dec 7, 2026 6:05 AM', triggered: 'Dec 7, 2026 6:00 AM',
+  impacts: [
+    ['Missed Cost Savings Opportunities',
+      'About $11K a month of MRO buying with Grainger (USA) skips negotiated rates. At a typical 8 to 12% '
+        + 'contract discount, that is roughly $11K to $16K a year.'],
+    ['Recurring, not a one-off',
+      'Every month from June to November 2026 went over your $10K rule, between $10,610 and $11,480.'],
+    ['Decreased Spend Visibility and Compliance',
+      '9 POs between Jul 14 and Aug 14, 2026, about $1.9K each, were raised outside the Grainger '
+        + 'contract, so they bypass contract pricing and approval checks.'],
+  ],
+  action: {
+    title: 'Review the Opportunity',
+    text: 'The off-contract opportunity behind this signal lists the 9 Grainger (USA) MRO POs. '
+      + 'From there you can ask Navi why, refine the signal in Agent Studio, or start sourcing to '
+      + 'bring Grainger MRO on contract.',
+    cta: 'View Opportunity', ctaIcon: 'open_in_new',
+    /* The opportunity page while the variant is on; the list while it is off. */
+    get route() { return NS.opp ? 'opp-details' : 'opportunities'; },
+    before: () => { state.oppDetailFor = NS_OPP_ID; },
+  },
+};
+SIGNALS.push(NS_SIGNAL);
+const nsSignalState = () => ({ status: 'New', pinned: false, actionTaken: false, dismissed: false, actions: {} });
+state.signals[NS_SIGNAL.id] = nsSignalState();
+OVERLAYS[`sd:${NS_SIGNAL.id}`] = () => genericSignalDrawer(NS_SIGNAL.id);
+
+/* --- Step 5b: the opportunity -------------------------------------------- */
+function nsOppRow() {
+  const value = NS_LINES.reduce((a, l) => a + l[2], 0);
+  return {
+    id: NS_OPP_ID, navi: true, created: 'Dec 7, 2026', status: 'Active',
+    type: 'Off Contract', region: 'US', commodity: 'MRO', supplier: 'Grainger (USA)',
+    from: 'Jul 1, 2026', to: 'Aug 31, 2026', value, amount: oppAmount(value), source: 'ent',
+  };
+}
+
+function nsOppDetailsHTML() {
+  return `<div class="se-legacy se-legacy--flat sup-screen opp-screen opp-detail">
+    <button class="link opp-detail__back" data-act="go" data-arg="opportunities">Back to Opportunities</button>
+    <div class="sup-head"><h1>Details for off contract opportunity</h1></div>
+    <div class="ns-oppbar">
+      ${nsBadge()}<span class="ns-oppbar__rule">Off-contract MRO over $10K a month, weekly</span>
+      <span class="spacer"></span>
+      ${btn('Ask Navi why', { kind: 'primary', act: 'ns-why', icon: 'auto_awesome' })}
+      ${btn('Refine signal', { kind: 'outline', act: 'go', arg: 'agent-navi-signal' })}
+      ${btn('Start sourcing', { kind: 'outline', act: 'ns-source' })}
+    </div>
+    <section class="sup-list opp-list">
+      <div class="opp-main">
+        <div class="opp-detail__grid">${table(['Document Type', 'Document', 'Spend Date', 'Line',
+    'Amount', 'Currency', 'Supplier', 'Commodity', 'Account Type', 'Transaction Region'],
+  NS_LINES.map(([doc, date, amt]) => ({ cells: [
+    cell('PO'), cell(`<button class="link" data-act="noop">${doc}</button>`), cell(date), cell('1'),
+    cell(esc(oppAmount(amt))), cell('USD'), cell('Grainger (USA)'), cell('MRO'), cell('CHART100'), cell('US'),
+  ] })))}</div>
+      </div>
+    </section>
+  </div>`;
+}
+
+/* --- Prototype variants ---------------------------------------------------- */
+/* On the landing page: the Navi signal on the rail or not, without running
+   the flow. Numbered like the others once it is on the rail. */
+VARIANT_GROUPS.unshift({ routes: ['landing'],
+  title: (num) => (nsLive() ? `Signal ${num(NS_SIGNAL.id)} · Created in Navi` : 'Navi signal'),
+  options: () => [['off', 'Off'], ['on', 'On']]
+    .map(([k, label]) => ({ k, label, on: (k === 'on') === nsLive(), act: 'ns-signal' })) });
+VARIANT_GROUPS.push(
+  { routes: ['home', 'configure-signals', 'configure-signals-alt', 'agent-navi-signal'],
+    title: 'Navi signal · Role',
+    options: () => [['admin', 'Admin or builder'], ['user', 'Standard user']]
+      .map(([k, label]) => ({ k, label, on: NS.role === k, act: 'ns-role' })) },
+  { routes: ['opportunities', 'opp-details'], title: 'Navi signal · Opportunity details',
+    options: () => [['off', 'Off'], ['on', 'On']]
+      .map(([k, label]) => ({ k, label, on: (k === 'on') === NS.opp, act: 'ns-opp' })) },
+  { routes: ['home'], title: 'Navi signal · Demo', when: () => NS.stage !== 'idle',
+    options: () => [{ k: 'reset', label: 'Reset the flow', on: false, act: 'ns-reset' }] },
+);
+
+/* --- actions --------------------------------------------------------------- */
+Object.assign(ACTIONS, {
+  'ns-preset': (arg) => {
+    if (NS.stage !== 'idle') return;
+    NS.stage = 'drafted';
+    naviPlay([
+      { hold: 1200, msgs: [{ k: 'me', text: arg }] },
+      { hold: 1800, msgs: [{ k: 'work', agent: 'Analytics Agent' }] },
+      { msgs: [{ k: 'ns-setup' }] },
+    ]);
+  },
+  'ns-preset-preview': (arg) => toast('Preview only', `'${arg}' is shown for the demo and isn't wired up.`, { undo: false }),
+  'ns-activate': () => {
+    NS.stage = 'live';
+    NS.enabled = true;
+    naviPlay([
+      { hold: 900, msgs: [{ k: 'me', text: 'Activate signal' }] },
+      { hold: 1400, msgs: [{ k: 'work', agent: 'Analytics Agent' }] },
+      { msgs: [{ k: 'ns-done', stage: 'live' }] },
+    ]);
+  },
+  'ns-submit': () => {
+    NS.stage = 'pending';
+    NS.enabled = false;
+    naviPlay([
+      { hold: 900, msgs: [{ k: 'me', text: 'Submit for approval' }] },
+      { hold: 1400, msgs: [{ k: 'work', agent: 'Analytics Agent' }] },
+      { msgs: [{ k: 'ns-done', stage: 'pending' }] },
+    ]);
+  },
+  /* An admin switching a pending request on is the approval. */
+  'ns-toggle': () => {
+    if (NS.stage === 'pending') {
+      NS.stage = 'live';
+      NS.enabled = true;
+      toast('Signal Approved', `'${NS_NAME}' is live. It runs weekly, Mondays 6 AM.`, { undo: false });
+    } else {
+      NS.enabled = !NS.enabled;
+      toast(NS.enabled ? 'Signal Enabled' : 'Signal Disabled', `'${NS_NAME}' Signal ${NS.enabled ? 'enabled' : 'disabled'}.`, { undo: false });
+    }
+    renderScreen();
+  },
+  'ns-why': () => openNaviChat({
+    agent: 'Analytics Agent',
+    beats: [
+      { hold: 1400, msgs: [{ k: 'me', text: 'Why did Grainger (USA) MRO off-contract spend go over $10K in November?' }] },
+      { hold: 2400, msgs: [{ k: 'work', agent: 'Analytics Agent' }] },
+      { msgs: [
+        { k: 'say', text: 'November reached $11,480 from repeat POs for the same MRO items, about $1.9K each, '
+          + 'raised outside the Grainger contract. Every month since June has been over $10K, so it is '
+          + 'recurring rather than a one-off.' },
+        NS_ART,
+      ] },
+    ],
+  }),
+  'ns-source': () => {
+    const r = oppAnyRow(NS_OPP_ID);
+    if (!r) return;
+    /* Its own one-event request: the shared MRO flow drafts MRO with Office
+       Supplies, which is not what these POs are asking for. */
+    openNaviChat({
+      signal: null, opp: r.id, item: 'MRO', eventId: 'SE-2026-0702',
+      beats: [
+        { hold: 1600, msgs: [{ k: 'me', text: `Create a sourcing event to get Grainger (USA) MRO on contract, `
+          + `from the ${NS_LINES.length} off-contract POs on this opportunity ($${r.amount}, Jul 1 to Aug 31, 2026).` }] },
+        { hold: 3400, msgs: [{ k: 'work', agent: 'Event Creation Agent' }] },
+        { msgs: [
+          { k: 'say', text: 'Your sourcing event request is ready for review:' },
+          { k: 'card', title: 'Review Request Form', sub: 'Sourcing Event: MRO, Grainger (USA)', act: 'navi-review' },
+        ] },
+      ],
+      steps: ['Request Type', 'Request Details', 'Sourcing Details', 'Review Request'],
+      title: 'Review Request',
+      lead: 'You’re almost done! Take a minute to review the details of your request.',
+      cta: 'Generate Sourcing Event',
+      lines: oppSourcingLines(oppRows(), r),
+    });
+  },
+  'ns-signal': (arg) => {
+    if (arg === 'on') { NS.stage = 'live'; NS.enabled = true; } else if (nsExists()) NS.enabled = false;
+    renderScreen();
+  },
+  'ns-role': (arg) => {
+    NS.role = arg;
+    renderScreen();
+    if (naviChat.flow) renderNaviChat();
+  },
+  'ns-opp': (arg) => {
+    NS.opp = arg === 'on';
+    if (!NS.opp && currentRoute === 'opp-details' && state.oppDetailFor === NS_OPP_ID) go('opportunities');
+    else renderScreen();
+  },
+  'ns-reset': () => {
+    nsReset();
+    if (naviChat.flow) closeNaviChat();
+    renderScreen();
+    toast('Flow Reset', 'The Navi signal demo is back to the start.', { undo: false });
+  },
+});
+
+/* Fields edited in place keep what was typed. */
+document.addEventListener('input', (e) => {
+  const f = e.target.closest && e.target.closest('[data-nsf]');
+  if (f) NS.fields[f.dataset.nsf] = f.textContent.trim();
+});
+
+/* The hand-off: the template chat's Grainger chip starts this flow instead of
+   its own reply. Capture phase, so the engine's listener never sees it. The
+   chip is marked so CSS can keep it to Home. */
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest && e.target.closest('#navi-tpl .navi-chip');
+  if (!chip || chip.textContent.trim() !== NS_ASK) return;
+  e.stopPropagation();
+  e.preventDefault();
+  nsStart();
+}, true);
+new MutationObserver(() => {
+  document.querySelectorAll('#navi-tpl .navi-chip:not([data-ns])').forEach((c) => {
+    const t = c.textContent.trim();
+    c.dataset.ns = t === NS_ASK ? '1' : NS_HOME_HIDE.includes(t) ? 'hide-home' : '0';
+  });
+}).observe(document.getElementById('navi-tpl') || document.body, { childList: true, subtree: true });
 
 /* boot — the prototype's starting-point-node-id is 37:25015 (landing) */
 if (!location.hash) location.hash = '#/landing';
